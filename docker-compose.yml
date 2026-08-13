@@ -1,0 +1,14 @@
+services:
+  cashflow:
+    build: .
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      SECRET_KEY: ${SECRET_KEY:-cambiar-esta-clave-en-produccion}
+      PORT: "8000"
+    volumes:
+      - cashflow_data:/app/cashflow_game/instance
+
+volumes:
+  cashflow_data:

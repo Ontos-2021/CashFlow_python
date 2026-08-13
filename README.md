@@ -39,8 +39,9 @@ Un sistema de design compartido en `cashflow_game/app/static/style.css` rige las
 ## Stack
 
 - Python 3.
-- Flask con sesiones (no requiere base de datos para el modo solo).
+- Flask con sesiones firmadas y persistencia server-side en SQLite (estado por partida, sin auth).
 - Jinja2 para templates.
+- gunicorn como servidor de produccion (WSGI), Dockerfile listo para Coolify.
 - CSS puro, sin frameworks ni JavaScript.
 
 ## Estructura
@@ -71,11 +72,55 @@ ROADMAP.md             # Plan de implementacion.
 ## Como correrlo
 
 ```bash
+cp .env.example .env
 pip install -r requirements.txt
 python cashflow_game/run.py
 ```
 
 Abrir `http://127.0.0.1:5000/` en el navegador.
+
+El estado de cada partida se persiste en SQLite (`cashflow_game/instance/cashflow.db`), asi que sobrevive reinicios y workers multiples.
+
+## Produccion
+
+La app corre con gunicorn; el punto de entrada es `cashflow_game/wsgi.py`. Variables de entorno:
+
+| Variable | Descripcion | Default |
+| --- | --- | --- |
+| `SECRET_KEY` | Clave para firmar las cookies de sesion (generar con `secrets.token_hex(32)`). | `dev-secret-change-me` |
+| `PORT` | Puerto de escucha. | `5000` (dev) / `8000` (Docker) |
+| `DATABASE_URL` | URI de SQLAlchemy (ej: `postgresql://...`). | SQLite local |
+| `SESSION_COOKIE_SECURE` | `true` solo-detras-de-HTTPS. | `false` |
+| `TRUST_PROXY` | `true` si hay un proxy reverso delante. | `true` |
+
+```bash
+gunicorn --bind 0.0.0.0:8000 --workers 2 --threads 2 wsgi:app
+```
+
+### Docker
+
+```bash
+docker build -t cashflow-game .
+docker run -d -p 8000:8000 -e SECRET_KEY=tu-clave-aleatoria \
+  -v cashflow_data:/app/cashflow_game/instance cashflow-game
+```
+
+O con docker compose (usa el volumen `cashflow_data` para persistir la base):
+
+```bash
+cp .env.example .env
+docker compose up -d
+```
+
+### Despliegue en Coolify
+
+1. En Coolify, crea un proyecto nuevo con fuente **Git** (o Dockerfile) apuntando a este repositorio.
+2. Elige **Dockerfile** como build pack (ya incluye el `Dockerfile`, `HEALTHCHECK` en `/healthz` y gunicorn).
+3. En **Configuration → Environment Variables** agrega:
+   - `SECRET_KEY` (obligatoria; cualquier valor aleatorio largo).
+   - `SESSION_COOKIE_SECURE=true` si Coolify expone HTTPS.
+4. En **Storage → Volumes**, agrega un volumen persistente montado en `/app/cashflow_game/instance` para que las partidas sobrevivan a redeploys y reinicios.
+5. El puerto interno del contenedor es `8000`; Coolify lo expone/encadena automaticamente.
 
 ## Pruebas
 
