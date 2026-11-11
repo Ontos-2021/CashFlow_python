@@ -3,13 +3,13 @@
 {% block content %}
 <section class="hero">
     <div class="hero-copy">
-        <p class="eyebrow">Modo solo · Prototipo jugable</p>
-        <h1>Entrena tu inteligencia financiera tomando decisiones reales.</h1>
-        <p>Gestiona salario, gastos, deudas, activos, liquidez y riesgo hasta construir libertad financiera sostenible.</p>
+        <p class="eyebrow">Estrategia financiera · Modo solo</p>
+        <h1>Que tu dinero trabaje. Que tu vida no se detenga.</h1>
+        <p>Construye una estrategia, supera crisis y conquista tu libertad financiera. Cada ronda tienes un foco: invertir, aprender, pagar deuda o recuperar energía. No puedes hacerlo todo.</p>
         <div class="hero-stats">
-            <span class="chip muted">1 turno = 1 mes</span>
-            <span class="chip muted">Victoria = flujo pasivo + reserva</span>
-            <span class="chip muted">Dashboard profesional gamificado</span>
+            <span class="chip muted">Una iniciativa + un evento</span>
+            <span class="chip muted">8 hitos · 4 desbloqueos</span>
+            <span class="chip muted">Tú decides la estrategia</span>
         </div>
     </div>
     <div class="hero-panel card">
@@ -23,6 +23,7 @@
                     <span>
                         <strong>{{ profession.name }}</strong>
                         <small>{{ profession.summary }}</small>
+                        <small class="profession-finances">Salario ${{ "{:,.0f}".format(profession.salary) }} · Gastos ${{ "{:,.0f}".format(profession.expenses) }} · Caja ${{ "{:,.0f}".format(profession.cash) }}</small>
                     </span>
                 </label>
                 {% endfor %}
@@ -34,16 +35,16 @@
 
 <section class="feature-grid">
     <article class="card">
-        <h3>Aprendizaje por consecuencias</h3>
-        <p>Cada accion explica como cambia tu flujo, riesgo, liquidez y camino hacia la libertad financiera.</p>
+        <h3>01 · Juega tu iniciativa</h3>
+        <p>Invierte sin esperar una carta, elige qué deuda atacar o descansa. Un solo foco: crecer también cuesta oportunidades.</p>
     </article>
     <article class="card">
-        <h3>Simulacion financiera</h3>
-        <p>El modelo incluye activos, pasivos, intereses, inflacion, ciclos economicos y reservas de emergencia.</p>
+        <h3>02 · Decide con consecuencias</h3>
+        <p>Compara caja, flujo y reserva antes de elegir. Los efectos son visibles; el futuro sigue siendo incierto.</p>
     </article>
     <article class="card">
-        <h3>Historias compartibles</h3>
-        <p>Al final recibes perfil de inversor, edad financiera, mejores decisiones y lecciones clave.</p>
+        <h3>03 · Conquista tus hitos</h3>
+        <p>Elige desafíos y desbloquea nuevas posibilidades. Los meses rutinarios pasan; las decisiones importantes te devuelven el control.</p>
     </article>
 </section>
 {% endblock %}

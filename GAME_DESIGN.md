@@ -361,6 +361,33 @@ Each event has 2-4 options following the safe-slow / tempting-bad / risky-higher
 
 When the player is financially stable (positive cashflow, runway >= 3 months, stress <= 70, no imminent scheduled shocks, and after the first 6 months), the simulation surfaces a "Mes tranquilo" card. The player can advance 1-3 months in one click. Skipped months apply monthly cashflow, market drift, salary shocks, scheduled effects, and end-condition checks, so time still matters.
 
+## Strategic Rounds (current iteration)
+
+This iteration supersedes the separate discretionary-action budgets described above. The player gets **one optional strategic focus per decision round**, before resolving the monthly event. Investing, studying, resting, repaying a chosen debt, selling a holding and cutting expenses all share that budget. Resolving an event closes the round; focus cannot be banked. Event responses do not consume focus, so a crisis always retains its available responses.
+
+Basic investments are always available when affordable. Fund contributions merge into the same holding. Partial debt repayments reduce principal and interest; installments only disappear when the debt is paid off. Rest trades the growth opportunity for stress relief without a cash charge.
+
+Eight optional, persistent milestones provide progress and four functional unlocks:
+
+| Milestone | Reward |
+| --- | --- |
+| First passive income | Income-portfolio initiative |
+| Three-month reserve | Automatic horizon up to six months |
+| No active debts | Small-business initiative |
+| Education 3 | Investment analysis on decision cards |
+| 25% freedom | Constructor de libertad title |
+| Six-month reserve | Reserva blindada title |
+| 50% freedom | Mitad del camino title |
+| 100% freedom plus six-month reserve | Financial freedom title / victory |
+
+Players can track any incomplete milestone without spending focus. Completed milestones remain earned even if finances later deteriorate; they never grant free cash. Professions already meeting a condition begin with that capability, without a false celebration.
+
+Decision cards quote guaranteed immediate effects separately from salary risk, asset volatility and delayed consequences. Quoted event amounts are resolved once, including wealth and market modifiers. Previewing does not draw randomness or reveal future rolls. Locked choices remain visible and may become available after an initiative without rerolling their quotes.
+
+Agile pacing is on by default and can be disabled. After resolving an event it runs monthly accounting, never automatic purchases, for up to three months (six once unlocked). Routine months are compressed only after the first six months, with positive flow, at least three months of reserve, manageable stress and no imminent scheduled shock. A new milestone, realized asset or salary shock, due consequence, financial danger or end condition returns control. Immediate decision feedback and subsequent monthly-accounting summaries are separate.
+
+Saved games migrate additively. A persistent revision and compare-and-swap storage guard prevent stale forms and simultaneous requests from spending the same focus twice. No database-schema migration is needed.
+
 ## Visual Design System
 
 The interface is closer to a fintech dashboard than an arcade game. The visual system is shared by the three screens (selection, cockpit, report) and is expressed in `static/style.css`.

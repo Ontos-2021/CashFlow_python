@@ -19,17 +19,32 @@
 <section class="hero compact">
     <div>
         <p class="eyebrow">Reporte final</p>
-        <h2>{{ state.report.outcome }}</h2>
+        <h2>{{ state.display_labels.get(state.report.outcome, state.report.outcome) }}</h2>
         <p>{{ state.last_feedback.interpretation }}</p>
         <div class="badge-row">
             {% for badge in state.status_badges %}
-            <span class="chip {{ badge.kind }}">{{ badge.label }}</span>
+            <span class="chip {{ badge.kind }}">{{ state.display_labels.get(badge.label, badge.label) }}</span>
             {% endfor %}
         </div>
     </div>
     <form action="{{ url_for('reset') }}" method="post">
         <button class="button primary" type="submit">Nueva partida</button>
     </form>
+</section>
+
+<section class="card journey-report">
+    <p class="eyebrow">Tu recorrido</p>
+    <h3>{{ state.progression.count }} de {{ state.progression.total }} hitos conquistados</h3>
+    <p>{{ state.decisions_taken }} eventos resueltos · {{ state.strategic_actions_taken }} iniciativas propias · {{ state.automatic_months }} meses de trámite evitados.</p>
+    <div class="journey-grid">
+        {% for goal in state.progression.goals %}
+        <article class="goal-option {{ 'is-complete' if goal.completed else '' }}">
+            <strong>{{ '✓' if goal.completed else '◇' }} {{ goal.title }}</strong>
+            <small>{{ 'Mes ' ~ goal.month if goal.completed else 'Pendiente · ' ~ goal.progress ~ '%' }}</small>
+            <span>{{ goal.reward }}</span>
+        </article>
+        {% endfor %}
+    </div>
 </section>
 
 <section class="hero" style="margin-top: 28px;">
@@ -46,7 +61,7 @@
     </article>
     <article class="card">
         <span class="eyebrow">Perfil de inversor</span>
-        <strong style="font-size: 1.8rem; letter-spacing: -0.03em; display:block; margin-bottom: 8px;">{{ state.investor_profile }}</strong>
+        <strong style="font-size: 1.8rem; letter-spacing: -0.03em; display:block; margin-bottom: 8px;">{{ state.display_labels.get(state.investor_profile, state.investor_profile) }}</strong>
         <p style="margin-bottom: 0;">{{ state.profession }} · {{ state.display_age }} · {{ state.report.simulated_years }} anos simulados.</p>
     </article>
 </section>

@@ -5,9 +5,11 @@ from .constants import PROFESSIONS, WORLD_STATES
 from .events import BASE_EVENTS, MINOR_EVENTS, PROFESSION_EVENTS
 from .metrics import debt_payments, display_age, metrics, session_phase, simple_snapshot
 from .actions import (
-    accrue_debt_interest, apply_action_effects, normalize_state,
-    resolve_action_amounts, update_decision_records,
+    accrue_debt_interest, action_lock_reason, apply_action_effects, normalize_state,
+    preview_action, resolve_action_amounts, update_decision_records,
 )
+from .progression import initialize_progression, strategy_used, unlocked, update_progression
+from .strategy import management_choice, strategy_choices
 from .ui import build_feedback, enrich_state, feedback
 
 
@@ -49,16 +51,24 @@ def new_game(profession_id):
         "action_used_this_month": {"sell": False, "cut_expenses": False, "pay_debt": False},
         "expense_creep_log": [],
     }
+    initialize_progression(state)
+    update_progression(state, celebrate=False)
     start_month(state)
     return enrich_state(state)
 
 
-def start_month(state):
+def start_month(state, automatic=False):
     state["world"] = choice(WORLD_STATES)
     apply_monthly_cashflow(state)
     apply_market_drift(state)
     maybe_salary_shock(state)
-    if is_quiet_month(state):
+    normalize_state(state)
+    update_progression(state)
+    check_end_conditions(state)
+    if state["status"] != "playing":
+        state["current_event"] = None
+        return state
+    if is_quiet_month(state, automatic=automatic):
         if random() < 0.25:
             event = minor_event(state)
         else:
@@ -107,16 +117,17 @@ def pick_event(state):
     return event
 
 
-def is_quiet_month(state):
+def is_quiet_month(state, automatic=False):
     if state["month"] <= 6:
         return False
-    if state.get("consecutive_quiet", 0) >= 2:
+    if not automatic and state.get("consecutive_quiet", 0) >= 2:
         return False
     data = metrics(state)
-    if data["cashflow"] < 300 or data["runway"] < 6 or state["stress"] > 65 or data["insolvency_risk"] >= 30:
+    minimum_flow, minimum_reserve = (150, 3) if automatic else (300, 6)
+    if data["cashflow"] < minimum_flow or data["runway"] < minimum_reserve or state["stress"] > 65 or data["insolvency_risk"] >= 30:
         return False
     current = state.get("current_event") or {}
-    if current.get("id") == "quiet_month":
+    if not automatic and current.get("id") == "quiet_month":
         return False
     for item in state.get("schedule", []):
         if item["due_month"] <= state["month"] + 1:
@@ -171,11 +182,15 @@ def minor_event(state):
     return prepare_event_for_state(event, state)
 
 
-def simulate_quiet_months(state, months):
+def simulate_quiet_months(state, months, stop_on_risk=False):
     for _ in range(months):
         if state["status"] != "playing":
             break
+        due = any(item["due_month"] <= state["month"] + 1 for item in state.get("schedule", []))
         advance_time(state, 1)
+        check_end_conditions(state)
+        if state["status"] != "playing":
+            break
         state["world"] = choice(WORLD_STATES)
         apply_monthly_cashflow(state)
         apply_market_drift(state)
@@ -184,26 +199,83 @@ def simulate_quiet_months(state, months):
         state["max_stress"] = max(state.get("max_stress", 0), state["stress"])
         state["quiet_months"] = state.get("quiet_months", 0) + 1
         state["consecutive_quiet"] = state.get("consecutive_quiet", 0) + 1
+        normalize_state(state)
         check_end_conditions(state)
+        if stop_on_risk and (due or _month_needs_attention(state)):
+            break
+
+
+def _month_needs_attention(state):
+    data = metrics(state)
+    return (state["cash"] < 0 or data["cashflow"] < 0 or data["runway"] < 3 or state["stress"] >= 70
+            or any(e["month"] == state["month"] for e in state.get("asset_events", [])))
+
+
+def advance_to_decision(state):
+    """Simulate every month, but never ask for a click on a routine auto-month."""
+    automatic = state.get("auto_advance", True)
+    horizon = (6 if unlocked(state, "long_horizon") else 3) if automatic else 1
+    before_cash = state["cash"]
+    earned_before = set(state.get("milestones", {}))
+    elapsed = 0
+    reason = "Nueva decisión disponible."
+    notices = []
+    for _ in range(horizon):
+        due = any(item["due_month"] <= state["month"] + 1 for item in state.get("schedule", []))
+        advance_time(state)
+        elapsed += 1
+        check_end_conditions(state)
+        if state["status"] != "playing":
+            break
+        state["current_event"] = None
+        start_month(state, automatic=automatic)
+        notice_labels = {"vacancy": "Mes sin alquiler", "bad_month": "Negocio con ingresos reducidos", "soft_bad": "Activo con ingresos reducidos", "schedule_hit": "Consecuencia pendiente"}
+        notices.extend(f"{notice_labels.get(e['kind'], 'Cambio importante')}: {e['label']}" for e in state.get("asset_events", []) if e["month"] == state["month"])
+        if state["status"] != "playing":
+            break
+        event = state["current_event"]
+        if not automatic or event["category"] != "Quiet":
+            break
+        if due or _month_needs_attention(state) or set(state["milestones"]) != earned_before:
+            reason = "Pausa para revisar un cambio importante."
+            state["current_event"] = pick_event(state)
+            break
+        routine = next(iter(event["actions"].values()))
+        apply_action_effects(state, routine)
+        normalize_state(state)
+        state["quiet_months"] = state.get("quiet_months", 0) + 1
+        check_end_conditions(state)
+        if state["status"] != "playing":
+            break
+        if set(state["milestones"]) != earned_before:
+            reason = "¡Nuevo hito! Elige tu siguiente movimiento."
+            state["current_event"] = pick_event(state)
+            break
+    if automatic and state["status"] == "playing" and state["current_event"]["category"] == "Quiet":
+        state["current_event"] = pick_event(state)
+        reason = "Fin del tramo automático: vuelve a tomar el control."
+    state["automatic_months"] = state.get("automatic_months", 0) + max(0, elapsed - 1)
+    state["last_advance"] = {"months": elapsed, "cash_delta": round(state["cash"] - before_cash, 2), "reason": reason, "notices": list(dict.fromkeys(notices))[:4]}
 
 
 def prepare_event_for_state(event, state):
     actions = {}
-    for key, action in event["actions"].items():
-        if action.get("pay_debt") and not state["debts"]:
-            continue
-        if action.get("reduce_debt_payments") and not state["debts"]:
-            continue
-        if action.get("sell_asset_percent") and not state["assets"]:
-            continue
-        req_ed = action.get("requires_education", 0)
-        if req_ed and state.get("education", 0) < req_ed:
-            continue
+    locked = {}
+    options = {}
+    for key, action in event.get("options", event["actions"]).items():
         resolved = resolve_action_amounts(deepcopy(action), state)
-        cash_cost = resolved.get("cash", 0)
-        if isinstance(cash_cost, (int, float)) and cash_cost < 0 and abs(cash_cost) > state["cash"]:
-            continue
-        actions[key] = resolved
+        resolved.pop("preview", None)
+        resolved.pop("risk_tags", None)
+        resolved.pop("lock_reason", None)
+        options[key] = deepcopy(resolved)
+        reason = action_lock_reason(state, resolved)
+        if reason:
+            resolved["lock_reason"] = reason
+            locked[key] = resolved
+        else:
+            actions[key] = resolved
+    event["options"] = options
+    event["locked_actions"] = locked
     event["actions"] = actions or {"skip": {"label": "Pasar", "lesson": "Contexto", "interpretation": "Esta oportunidad no encaja con tu situacion actual."}}
     for action in event["actions"].values():
         action["risk_tags"] = action_risk_tags(state, action)
@@ -211,22 +283,7 @@ def prepare_event_for_state(event, state):
 
 
 def action_risk_tags(state, action):
-    simulated = deepcopy(state)
-    apply_action_effects(simulated, action)
-    normalize_state(simulated)
-    data = metrics(simulated)
-    tags = []
-    if data["runway"] < 1:
-        tags.append("Supervivencia critica")
-    elif data["runway"] < 3:
-        tags.append("Reserva baja")
-    if data["debt_to_income"] > 0.4:
-        tags.append("Sobreapalancamiento")
-    if simulated["stress"] >= 85:
-        tags.append("Riesgo de burnout")
-    if simulated["cash"] < 0:
-        tags.append("Caja negativa")
-    return tags
+    return preview_action(state, action)['risk_tags']
 
 
 def apply_monthly_cashflow(state):
@@ -288,6 +345,8 @@ def apply_market_drift(state):
 
 
 def maybe_salary_shock(state):
+    if state["salary"] <= 0:
+        return
     risk = state["world"]["income_risk"] * (1 - state["career_stability"] / 140)
     if random() < risk:
         loss = round(state["salary"] * 0.18, 2)
@@ -298,6 +357,7 @@ def maybe_salary_shock(state):
 
 
 def apply_action(state, action_id):
+    initialize_progression(state)
     if state.get("status") != "playing":
         return enrich_state(state)
     if not state.get("current_event"):
@@ -305,18 +365,23 @@ def apply_action(state, action_id):
         return enrich_state(state)
 
     event = state["current_event"]
+    if event.get("options"):
+        event = prepare_event_for_state(event, state)
     action = event["actions"].get(action_id)
     if not action:
         state["last_feedback"] = feedback("Accion invalida", "Esa opcion no esta disponible.", "Revisa tus alternativas antes de decidir.")
         return enrich_state(state)
+    if action_lock_reason(state, action):
+        state["last_feedback"] = feedback("Opción no disponible", action_lock_reason(state, action), "Revisa tus alternativas antes de decidir.")
+        return enrich_state(state)
 
     state.pop("last_discretionary_feedback", None)
+    state["recent_milestones"] = []
     before = metrics(state)
     before_snapshot = simple_snapshot(state)
     apply_action_effects(state, action)
     normalize_state(state)
-    if action.get("quiet"):
-        simulate_quiet_months(state, action.get("skip_months", 1))
+    update_progression(state)
     after = metrics(state)
     after_snapshot = simple_snapshot(state)
     impact = after["freedom_ratio"] - before["freedom_ratio"]
@@ -331,22 +396,55 @@ def apply_action(state, action_id):
         "feedback": state["last_feedback"],
         "stress_after": state["stress"],
         "cash_after": state["cash"],
+        "cash_delta": round(after_snapshot['cash'] - before_snapshot['cash'], 2),
         "freedom_ratio_after": after["freedom_ratio"],
     })
-    state["history"] = state["history"][:18]
+    state["history"] = state["history"][:60]
+    state["decisions_taken"] += 1
     state["current_event"] = None
     check_end_conditions(state)
     if state["status"] == "playing":
         if action.get("quiet"):
+            month, cash = state["month"], state["cash"]
+            simulate_quiet_months(state, action.get("skip_months", 1), stop_on_risk=True)
+            state["last_advance"] = {"months": state["month"] - month, "cash_delta": round(state["cash"] - cash, 2), "reason": "Avance manual. Vuelve a tomar el control.", "notices": []}
             state["consecutive_quiet"] = 0
-            state["current_event"] = pick_event(state)
-        else:
-            advance_time(state, action.get("skip_months", 1))
-            check_end_conditions(state)
             if state["status"] == "playing":
-                start_month(state)
+                state["current_event"] = pick_event(state)
+        else:
+            advance_to_decision(state)
     if state["status"] == "playing" and not state.get("current_event"):
         start_month(state)
+    return enrich_state(state)
+
+
+def apply_strategic_action(state, action_id):
+    initialize_progression(state)
+    if state.get("status") != "playing" or strategy_used(state):
+        return enrich_state(state)
+    choice = next((c for c in strategy_choices(state, with_previews=False) if c["id"] == action_id), None)
+    if choice is None:
+        choice = management_choice(state, action_id)
+    if not choice or not choice["available"]:
+        return enrich_state(state)
+    state["recent_milestones"] = []
+    before, snapshot = metrics(state), simple_snapshot(state)
+    apply_action_effects(state, choice["effects"])
+    normalize_state(state)
+    state["strategy_used_month"] = state["month"]
+    state["last_strategy"] = choice["title"]
+    state["strategic_actions_taken"] += 1
+    state["action_used_this_month"]["sell" if action_id.startswith("sell_") else "pay_debt" if action_id.startswith("repay_") else "cut_expenses" if action_id == "cut_expenses" else "strategy"] = True
+    after = metrics(state)
+    state["last_discretionary_feedback"] = build_feedback(choice["effects"], snapshot, simple_snapshot(state), before, after)
+    state["last_discretionary_feedback"]["title"] = choice["title"]
+    update_decision_records(state, {"title": "Iniciativa propia"}, choice["effects"], after["freedom_ratio"] - before["freedom_ratio"], before, after)
+    state["history"].insert(0, {"month": state["month"], "age": display_age(state), "title": "Iniciativa propia", "category": "Strategy", "action": choice["title"], "feedback": state["last_discretionary_feedback"], "cash_after": state["cash"], "cash_delta": round(state['cash'] - snapshot['cash'], 2), "stress_after": state["stress"], "freedom_ratio_after": after["freedom_ratio"]})
+    state["history"] = state["history"][:60]
+    update_progression(state)
+    check_end_conditions(state)
+    if state.get("current_event") and state["status"] == "playing":
+        state["current_event"] = prepare_event_for_state(state["current_event"], state)
     return enrich_state(state)
 
 
@@ -355,6 +453,7 @@ def advance_time(state, months=1):
     for _ in range(months):
         state["month"] += 1
         state["action_used_this_month"] = {"sell": False, "cut_expenses": False, "pay_debt": False}
+        state["strategy_used_month"] = None
         process_schedule(state)
         if state["month"] % 12 == 1 and state["month"] > 1:
             state["age"] += 1
@@ -372,7 +471,7 @@ def advance_time(state, months=1):
                 "action": f"Patrimonio ${data['net_worth']:,.0f} · Libertad {data['freedom_ratio']*100:.0f}%",
                 "feedback": None,
             })
-            state["history"] = state["history"][:18]
+            state["history"] = state["history"][:60]
 
 
 def process_schedule(state):
@@ -450,6 +549,7 @@ def find_debt_by_name(state, name):
 
 
 def check_end_conditions(state):
+    update_progression(state)
     data = metrics(state)
     if data["freedom_ratio"] >= 1 and data["runway"] >= 6:
         state["status"] = "won"

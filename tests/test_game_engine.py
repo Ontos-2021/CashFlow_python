@@ -203,20 +203,16 @@ class MechanicsTandaOneTest(unittest.TestCase):
             state["debts"] = []
             return state
 
-        for _ in range(50):
-            state = make_freedom_state("Expansion")
-            event = pick_event(state)
-            self.assertNotEqual(event["id"], "job_loss")
-
-        for world_name in ["Recesion", "Recuperacion"]:
-            seen = False
-            for _ in range(200):
-                state = make_freedom_state(world_name)
+        from app.game_engine import BASE_EVENTS
+        job_loss = next(event for event in BASE_EVENTS if event['id'] == 'job_loss')
+        # Test eligibility directly instead of hoping a random draw finds it.
+        for world_name in ['Expansion', 'Estable', 'Recesion', 'Recuperacion']:
+            state = make_freedom_state(world_name)
+            allowed = world_name in {'Recesion', 'Recuperacion'}
+            self.assertEqual(event_fits_state(job_loss, state, 'freedom'), allowed)
+            with mock.patch('app.game_engine.simulation.choice', side_effect=lambda events: next((e for e in events if e['id'] == 'job_loss'), events[0])):
                 event = pick_event(state)
-                if event["id"] == "job_loss":
-                    seen = True
-                    break
-            self.assertTrue(seen, f"job_loss not seen in {world_name}")
+            self.assertEqual(event['id'] == 'job_loss', allowed)
 
     def test_small_business_drift_follows_world(self):
         state = new_game("docente")
@@ -515,9 +511,9 @@ class StressBalanceTest(unittest.TestCase):
             "category": "Crisis",
             "actions": {"act": {"label": "Stress +20", "stress": 20, "lesson": "L", "interpretation": "I"}},
         }
-        before = state["stress"]
         state = apply_action(state, "act")
-        self.assertLessEqual(state["stress"], before + 14)
+        # Inspect the decision, not an unrelated random salary shock next month.
+        self.assertIn('Estrés: +14', state['last_feedback']['changes'])
 
     def test_stress_relief_not_dampened(self):
         state = new_game("docente")
@@ -531,7 +527,7 @@ class StressBalanceTest(unittest.TestCase):
             "actions": {"rest": {"label": "Rest", "stress": -15, "lesson": "L", "interpretation": "I"}},
         }
         state = apply_action(state, "rest")
-        self.assertLessEqual(state["stress"], 45)
+        self.assertIn('Estrés: -15', state['last_feedback']['changes'])
 
     def test_profession_initial_stress_lowered(self):
         from app.game_engine import PROFESSIONS

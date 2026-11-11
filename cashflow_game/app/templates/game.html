@@ -1,4 +1,5 @@
 {% extends 'base.html' %}
+{% from '_gameplay.html' import preview, feedback %}
 
 {% block content %}
 {% set fs = state.metrics.financial_state %}
@@ -17,7 +18,7 @@
 
         <div class="game-identity">
             <span class="prof">{{ state.profession }}</span>
-            <span class="meta">Mes {{ state.month }} · {{ state.display_age }} · {{ state.risk_profile }}</span>
+            <span class="meta">Ronda {{ state.decisions_taken + 1 }} · Mes {{ state.month }} · {{ state.display_age }}</span>
         </div>
 
         <div class="phase-ribbon">
@@ -80,13 +81,40 @@
         <aside class="panel condition-panel">
             <div class="panel-head">
                 <span class="title">Condicion</span>
-                <span class="hint">{{ state.metrics.financial_state }}</span>
+                <span class="hint">{{ state.display_labels.get(fs, fs) }}</span>
             </div>
             <div class="panel-body">
 
+                <section class="goal-card" aria-label="Tu desafío">
+                    <div class="goal-eyebrow"><span>Tu próximo hito</span><span>{{ state.progression.count }}/{{ state.progression.total }}</span></div>
+                    {% if state.progression.active %}
+                    <h3>{{ state.progression.active.title }}</h3>
+                    <p>{{ state.progression.active.description }}</p>
+                    <progress class="goal-progress" value="{{ state.progression.active.progress }}" max="100" aria-label="Progreso del desafío"></progress>
+                    <div class="goal-progress-label">{{ "{:.0f}".format(state.progression.active.progress) }}% completado</div>
+                    <p class="goal-reward">◇ {{ state.progression.active.reward }}</p>
+                    {% else %}<h3>¡Todos los hitos conquistados!</h3><p>Tu estrategia ha dejado huella.</p>{% endif %}
+                    <details class="goal-list">
+                        <summary>Elegir desafío / ver logros</summary>
+                        {% for goal in state.progression.goals %}
+                        <article class="goal-option {{ 'is-complete' if goal.completed else '' }}">
+                            <strong>{{ '✓ ' if goal.completed else '' }}{{ goal.title }}</strong>
+                            <small>{{ goal.reward }}</small>
+                            {% if goal.completed %}<small>Conseguido en el mes {{ goal.month }}</small>
+                            {% elif goal.id != state.active_goal %}
+                            <form action="{{ url_for('select_goal', goal_id=goal.id) }}" method="post">
+                                <input type="hidden" name="revision" value="{{ state.revision }}">
+                                <button class="text-button" type="submit">Seguir este desafío · {{ "{:.0f}".format(goal.progress) }}%</button>
+                            </form>
+                            {% else %}<small>Desafío activo</small>{% endif %}
+                        </article>
+                        {% endfor %}
+                    </details>
+                </section>
+
                 <div class="state-hero {{ fs_kind }}">
                     <span class="state-label">Estado financiero</span>
-                    <span class="state-value">{{ state.metrics.financial_state }}</span>
+                    <span class="state-value">{{ state.display_labels.get(fs, fs) }}</span>
                 </div>
 
                 <div class="metric-block">
@@ -127,12 +155,16 @@
                 <div class="metric-mini"><span class="label">Pago deudas</span><span class="val negative">${{ "{:,.0f}".format(state.metrics.debt_payments) }}</span></div>
                 <div class="metric-mini"><span class="label">Inflacion estilo</span><span class="val {% if state.metrics.lifestyle_inflation > 0.25 %}negative{% elif state.metrics.lifestyle_inflation > 0.1 %}{% else %}positive{% endif %}">{{ "{:.0f}".format(state.metrics.lifestyle_inflation * 100) }}%</span></div>
 
-                {% if state.expenses > state.starting_expenses * 1.05 and not state.action_used_this_month.cut_expenses %}
-                <form action="{{ url_for('cut_expenses_route') }}" method="post" style="margin-top:8px;">
-                    <button class="cut-button" type="submit">Rebajar gastos · -8% · Stress +12</button>
-                </form>
-                {% elif state.action_used_this_month.cut_expenses %}
-                <p class="muted" style="font-size:0.72rem; margin-top:6px;">Ya recortaste gastos este mes.</p>
+                {% if state.expenses > state.starting_expenses * 1.05 %}
+                <details class="management-panel">
+                    <summary>Recortar gastos · 1 foco</summary>
+                    <form action="{{ url_for('cut_expenses_route') }}" method="post">
+                        <input type="hidden" name="revision" value="{{ state.revision }}">
+                        {{ preview(state.cut_choice.preview) }}
+                        <button class="cut-button" type="submit" {% if not state.cut_choice.available %}disabled{% endif %}>Recortar un 8%</button>
+                        {% if state.cut_choice.lock_reason %}<small class="lock-reason">{{ state.cut_choice.lock_reason }}</small>{% endif %}
+                    </form>
+                </details>
                 {% endif %}
 
                 <h4 class="section-title">Personal</h4>
@@ -144,7 +176,7 @@
                 <h4 class="section-title">Senales</h4>
                 <div class="chip-row">
                     {% for badge in state.status_badges %}
-                    <span class="chip {{ badge.kind }}">{{ badge.label }}</span>
+                    <span class="chip {{ badge.kind }}">{{ state.display_labels.get(badge.label, badge.label) }}</span>
                     {% endfor %}
                 </div>
                 {% endif %}
@@ -166,19 +198,58 @@
         {# ---- Scenario (center, focal) ---- #}
         <section class="panel scenario">
             <div class="scenario-head">
-                <span class="chip {{ {'Inversion': 'neutral', 'Investment': 'neutral', 'Deuda': 'danger', 'Debt': 'danger', 'Crisis': 'danger', 'Conocimiento': 'good', 'Knowledge': 'good', 'Gasto': 'warning', 'Expense': 'warning', 'Ingreso': 'good', 'Income': 'good', 'Quiet': 'good', 'Summary': 'muted'}.get(state.current_event.category, 'neutral') }}">{{ state.current_event.category }}</span>
+                <span class="chip {{ {'Inversion': 'neutral', 'Investment': 'neutral', 'Deuda': 'danger', 'Debt': 'danger', 'Crisis': 'danger', 'Conocimiento': 'good', 'Knowledge': 'good', 'Gasto': 'warning', 'Expense': 'warning', 'Ingreso': 'good', 'Income': 'good', 'Quiet': 'good', 'Summary': 'muted'}.get(state.current_event.category, 'neutral') }}">{{ state.display_labels.get(state.current_event.category, state.current_event.category) }}</span>
                 <div class="right">
                     <span class="chip muted">Mes {{ state.month }}</span>
                 </div>
             </div>
 
             <div class="scenario-body">
-                {% if state.last_discretionary_feedback %}
-                <div class="discretionary-feedback">
-                    <strong>{{ state.last_discretionary_feedback.title }}</strong>
-                    <span>{{ state.last_discretionary_feedback.message }}</span>
+                {% for category, message in get_flashed_messages(with_categories=true) %}
+                <div class="round-notice" role="alert">{{ message }}</div>
+                {% endfor %}
+                {% for goal in state.progression.recent %}
+                <div class="milestone-celebration" role="status">
+                    <span class="milestone-mark" aria-hidden="true">✦</span>
+                    <div><small>Hito conquistado</small><strong>{{ goal.title }}</strong><span>{{ goal.reward }}</span></div>
                 </div>
+                {% endfor %}
+                {% if state.last_discretionary_feedback %}
+                    {{ feedback(state.last_discretionary_feedback, 'Iniciativa jugada · foco utilizado') }}
                 {% endif %}
+                {% if state.last_feedback and state.last_feedback.title != "Bienvenido" %}
+                    {{ feedback(state.last_feedback, 'Resultado de tu última decisión') }}
+                {% endif %}
+                {% if state.last_advance %}
+                <details class="advance-summary">
+                    <summary>◷ {{ state.last_advance.months }} {{ 'meses simulados' if state.last_advance.months != 1 else 'mes simulado' }} · Caja ${{ "{:+,.0f}".format(state.last_advance.cash_delta) }}</summary>
+                    <p>Ingresos, gastos, intereses y mercado se aplicaron mes a mes. {{ state.last_advance.reason }}</p>
+                    {% for notice in state.last_advance.notices %}<p class="preview-risk">{{ notice }}</p>{% endfor %}
+                </details>
+                {% endif %}
+
+                <details class="strategy-panel" id="strategy-panel" {% if state.strategy_used %}data-used="true"{% endif %}>
+                    <summary>
+                        <span><strong>Tu iniciativa</strong><small>{{ state.last_strategy if state.strategy_used else 'Invierte, estudia, amortiza o recupera energía' }}</small></span>
+                        <span class="focus-counter {{ 'is-used' if state.strategy_used else '' }}">{{ '0' if state.strategy_used else '1' }}/1 foco</span>
+                    </summary>
+                    <p class="turn-help">Una iniciativa opcional antes de resolver el evento. Vender y recortar también consumen foco. No se acumula para la siguiente ronda.</p>
+                    <div class="strategy-grid">
+                        {% for choice in state.strategic_choices %}
+                        <form action="{{ url_for('strategic_action', action_id=choice.id) }}" method="post">
+                            <input type="hidden" name="revision" value="{{ state.revision }}">
+                            <button class="command-tile strategy-tile" type="submit" {% if not choice.available %}disabled{% endif %}>
+                                <span class="strategy-symbol" aria-hidden="true">{{ choice.symbol }}</span>
+                                <span class="cmd-label">{{ choice.title }}</span>
+                                <small class="strategy-description">{{ choice.description }}</small>
+                                {{ preview(choice.preview, state.progression.analysis_unlocked) }}
+                                {% if choice.lock_reason %}<small class="lock-reason">{{ choice.lock_reason }}</small>{% else %}<span class="focus-cost">Jugar iniciativa · 1 foco</span>{% endif %}
+                            </button>
+                        </form>
+                        {% endfor %}
+                    </div>
+                </details>
+
                 <h1 class="scenario-title">{{ state.current_event.title }}</h1>
                 <p class="scenario-desc">{{ state.current_event.description }}</p>
 
@@ -188,14 +259,17 @@
                     <span class="val">{{ state.metrics.opportunity_readiness }}%</span>
                 </div>
 
-                <div class="action-divider">Tu decision</div>
+                <div class="action-divider">Resuelve el evento y cierra la ronda</div>
+                <p class="turn-help">Los valores muestran el efecto inmediato. Los riesgos y los meses siguientes pueden cambiar el resultado.</p>
 
                 <div class="command-grid">
                     {% for action_id, action in state.current_event.actions.items() %}
                     {% set tile_kind = 'safe' if (not action.risk_tags) else ('risky' if ('Caja negativa' in action.risk_tags or 'Supervivencia critica' in action.risk_tags or 'Riesgo de burnout' in action.risk_tags) else 'caution') %}
                     <form action="{{ url_for('action', action_id=action_id) }}" method="post">
+                        <input type="hidden" name="revision" value="{{ state.revision }}">
                         <button class="command-tile {{ tile_kind }}" type="submit">
                             <span class="cmd-label">{{ action.label }}</span>
+                            {{ preview(action.preview, state.progression.analysis_unlocked) }}
                             {% if action.risk_tags %}
                             <span class="cmd-tags">
                                 {% for tag in action.risk_tags %}
@@ -203,44 +277,25 @@
                                 {% endfor %}
                             </span>
                             {% endif %}
+                            <span class="close-round">Elegir y continuar →</span>
                         </button>
                     </form>
                     {% endfor %}
                 </div>
 
-                {% if state.last_feedback and state.last_feedback.title != "Bienvenido" %}
-                <div class="feedback">
-                    <span class="fb-title">{{ state.last_feedback.title }}</span>
-                    <p class="fb-interpret">{{ state.last_feedback.interpretation }}</p>
-
-                    {% if state.last_feedback.changes %}
-                    <ul class="fb-changes">
-                        {% for change in state.last_feedback.changes %}
-                        <li>{{ change }}</li>
-                        {% endfor %}
-                    </ul>
-                    {% endif %}
-
-                    {% if state.last_feedback.lesson %}
-                    <span class="fb-lesson">Principio · {{ state.last_feedback.lesson }}</span>
-                    {% endif %}
-
-                    {% if state.last_feedback.alerts %}
-                    <ul class="fb-alerts">
-                        {% for alert in state.last_feedback.alerts %}
-                        <li>{{ alert }}</li>
-                        {% endfor %}
-                    </ul>
-                    {% endif %}
-
-                    {% if state.last_feedback.badges %}
-                    <div class="chip-row fb-badges">
-                        {% for badge in state.last_feedback.badges %}
-                        <span class="chip good">Desbloqueado · {{ badge }}</span>
+                {% if state.current_event.locked_actions %}
+                <details class="locked-offers">
+                    <summary>{{ state.current_event.locked_actions | length }} opciones por desbloquear</summary>
+                    <div class="command-grid">
+                        {% for action_id, action in state.current_event.locked_actions.items() %}
+                        <div class="command-tile locked-tile" aria-disabled="true">
+                            <span class="cmd-label">{{ action.label }}</span>
+                            <small class="lock-reason">{{ action.lock_reason }}</small>
+                            {{ preview(action.preview, state.progression.analysis_unlocked) }}
+                        </div>
                         {% endfor %}
                     </div>
-                    {% endif %}
-                </div>
+                </details>
                 {% endif %}
             </div>
         </section>
@@ -276,28 +331,28 @@
                             <strong>{{ asset.name }}</strong>
                             <span>${{ "{:,.0f}".format(asset.value) }} · + ${{ "{:,.0f}".format(asset.income) }}/mes</span>
                         </div>
-                        {% if asset.type != 'Education' and not state.action_used_this_month.sell %}
-                        <div class="holding-actions">
-                            <form action="{{ url_for('sell_asset_route') }}" method="post" style="display:inline">
-                                <input type="hidden" name="asset_index" value="{{ loop.index0 }}">
-                                <input type="hidden" name="percent" value="0.5">
-                                <button class="sell-button" type="submit">Vender 50%</button>
-                            </form>
-                            {% if asset.type == 'Paper assets' %}
-                            <form action="{{ url_for('sell_asset_route') }}" method="post" style="display:inline">
-                                <input type="hidden" name="asset_index" value="{{ loop.index0 }}">
-                                <input type="hidden" name="percent" value="1.0">
-                                <button class="sell-button" type="submit">Vender todo</button>
+                        {% if asset.type != 'Education' %}
+                        {% set asset_index = loop.index0 %}
+                        <details class="management-panel holding-sale">
+                            <summary>Vender · 1 foco</summary>
+                            {% for percent in [50, 100] %}
+                            {% set choice = state.sell_choices.get('sell_' ~ asset_index ~ '_' ~ percent) %}
+                            {% if choice %}
+                            <form action="{{ url_for('sell_asset_route') }}" method="post">
+                                <input type="hidden" name="revision" value="{{ state.revision }}">
+                                <input type="hidden" name="asset_index" value="{{ asset_index }}">
+                                <input type="hidden" name="percent" value="{{ percent / 100 }}">
+                                {{ preview(choice.preview) }}
+                                <button class="sell-button" type="submit" {% if not choice.available %}disabled{% endif %}>Vender {{ percent }}%</button>
+                                {% if choice.lock_reason %}<small class="lock-reason">{{ choice.lock_reason }}</small>{% endif %}
                             </form>
                             {% endif %}
-                        </div>
+                            {% endfor %}
+                        </details>
                         {% endif %}
                     </div>
                     {% endfor %}
                 </div>
-                {% if state.action_used_this_month.sell %}
-                <p class="muted" style="font-size:0.72rem; margin-top:6px;">Ya vendiste un activo este mes.</p>
-                {% endif %}
                 {% else %}
                 <p class="empty-note">Todavia dependes 100% del ingreso activo.</p>
                 {% endif %}
@@ -309,19 +364,14 @@
                     <div class="holding debt">
                         <strong>{{ debt.name }}</strong>
                         <span>${{ "{:,.0f}".format(debt.balance) }} · ${{ "{:,.0f}".format(debt.payment) }}/mes</span>
+                        <span>{{ "{:.1%}".format(debt.rate) }} anual</span>
                     </div>
                     {% endfor %}
                 </div>
                 <span class="ratio-chip chip {% if state.metrics.debt_to_income > 0.42 %}danger{% elif state.metrics.debt_to_income > 0.35 %}warning{% else %}good{% endif %}">
                     Deuda/ingreso · {{ "{:.0f}".format(state.metrics.debt_to_income * 100) }}%
                 </span>
-                {% if state.debts and state.cash > state.metrics.monthly_obligations * 2 and not state.action_used_this_month.pay_debt %}
-                <form action="{{ url_for('pay_debt_route') }}" method="post" style="margin-top:8px;">
-                    <button class="cut-button" type="submit">Pagar deuda · -20% balance · Credito +3</button>
-                </form>
-                {% elif state.action_used_this_month.pay_debt %}
-                <p class="muted" style="font-size:0.72rem; margin-top:6px;">Ya pagaste deuda este mes.</p>
-                {% endif %}
+                <p class="turn-help">Elige qué deuda amortizar desde «Tu iniciativa».</p>
                 {% else %}
                 <p class="empty-note">Sin deudas activas. Tu flujo no tiene acreedores.</p>
                 {% endif %}
@@ -355,6 +405,11 @@
                 {% endfor %}
             </div>
         </div>
+        <form class="pace-control" action="{{ url_for('change_pace') }}" method="post">
+            <input type="hidden" name="revision" value="{{ state.revision }}">
+            <button class="text-button" type="submit">{{ '◷ Avance ágil · hasta ' ~ state.progression.horizon ~ ' meses' if state.auto_advance else '◷ Paso a paso · mes a mes' }} <span>Cambiar</span></button>
+            <small>Se pausa ante riesgos, consecuencias e hitos.</small>
+        </form>
     </footer>
 
 </section>

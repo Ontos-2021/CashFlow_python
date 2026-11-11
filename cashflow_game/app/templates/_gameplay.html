@@ -1,0 +1,20 @@
+{% macro preview(quote, analysis=false) %}
+<span class="preview-grid" aria-label="Efectos inmediatos previstos">
+    {% for effect in quote.effects %}
+    <span class="preview-stat"><span>{{ effect.label }}</span><strong class="{{ effect.kind }}">{{ effect.value }}</strong></span>
+    {% endfor %}
+</span>
+{% for risk in quote.risks %}<small class="preview-risk">{{ risk }}</small>{% endfor %}
+{% if analysis and quote.analysis %}
+<span class="investment-analysis"><b>Análisis desbloqueado</b>{% for line in quote.analysis %}<span>{{ line }}</span>{% endfor %}</span>
+{% endif %}
+{% endmacro %}
+
+{% macro feedback(result, heading) %}
+<details class="feedback result-summary">
+    <summary><span class="fb-title">{{ heading }}</span><span class="result-teaser">{{ result.title }} · {{ result.interpretation | default(result.message | default('')) }}</span></summary>
+    {% if result.changes %}<ul class="fb-changes">{% for change in result.changes %}<li>{{ change }}</li>{% endfor %}</ul>{% endif %}
+    {% if result.lesson %}<span class="fb-lesson">{{ result.lesson }}</span>{% endif %}
+    {% if result.alerts %}<ul class="fb-alerts">{% for alert in result.alerts %}<li>{{ alert }}</li>{% endfor %}</ul>{% endif %}
+</details>
+{% endmacro %}

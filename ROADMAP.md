@@ -62,6 +62,21 @@ Status: partially implemented.
 - Improve postmortem language for loss and partial outcomes.
 - Refactor: `game_engine.py` monolítico (~2400 líneas) dividido en paquete `game_engine/` con 8 módulos de responsabilidad única (constants, events, metrics, actions, simulation, ui, report, __init__). Sin imports circulares. `final_report()` movido de `enrich_state` a la ruta `/report` para romper el ciclo ui<->report.
 
+## Strategic Rounds - Player Agency and Gamified Progression
+
+Status: implemented; human playtesting and further balance tuning remain ongoing.
+
+- One shared strategic focus per round; independent investing, education, rest and targeted debt repayment.
+- Selling and expense cuts share the focus budget; existing endpoints cannot bypass it.
+- Eight selectable, persistent milestones with four functional unlocks and no financial handouts.
+- Deterministic previews, quoted costs including modifiers, visible locked choices and educational requirements.
+- Automatic routine-month compression with monthly accounting and interruptions; optional monthly control.
+- Separate immediate feedback, monthly summary, milestone celebrations and final journey report.
+- Additive saved-game migration, stale-form protection and optimistic storage updates.
+- Regression tests for rules, quotes, progression, pacing and routes; reproducible bot balance harness.
+
+Next: human session timing, persistent economic cycles and linked event narratives. Multiplayer remains deferred.
+
 ## Phase 5 - Future Multiplayer
 
 Status: intentionally deferred.

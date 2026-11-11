@@ -156,12 +156,12 @@ def actionable_advice(state, patterns):
 
 def key_moments(state, n=5):
     history = state.get("history", [])
-    if len(history) < 2:
-        return history
     moments = []
     for i, entry in enumerate(history):
         next_entry = history[i - 1] if i > 0 else None
-        if next_entry and "cash_after" in entry and "cash_after" in next_entry:
+        if 'cash_delta' in entry:
+            cash_delta = entry['cash_delta']
+        elif next_entry and "cash_after" in entry and "cash_after" in next_entry:
             cash_delta = next_entry.get("cash_after", 0) - entry.get("cash_after", 0)
         else:
             cash_delta = 0

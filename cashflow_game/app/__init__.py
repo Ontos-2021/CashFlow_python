@@ -21,9 +21,11 @@ def _init_sqlite(engine):
         cursor.close()
 
 
-def create_app():
+def create_app(config=None):
     app = Flask(__name__)
     app.config.from_object(Config)
+    if config:
+        app.config.update(config)
     db.init_app(app)
 
     os.makedirs(os.path.join(BASE_DIR, 'instance'), exist_ok=True)

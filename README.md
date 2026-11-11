@@ -52,12 +52,14 @@ cashflow_game/
     __init__.py        # Fabrica de la app Flask.
     config.py          # Configuracion.
     routes.py          # Rutas: / /new-game /game /action /report /reset.
-    game_engine/       # Motor dividido en 8 modulos de responsabilidad unica.
+    game_engine/       # Motor dividido por responsabilidad.
       __init__.py      # Re-exports: mantiene compatibilidad con imports existentes.
       constants.py     # 6 profesiones, 4 estados del mundo, liquidacion por tipo.
       events.py        # 67 eventos base + 18 de profesion + 15 menores (datos puros).
       metrics.py       # Calculos derivados, fase de sesion, edad mostrada, snapshots.
       actions.py       # Efectos de acciones, venta, corte de gastos, pagar deuda, normalize.
+      strategy.py      # Iniciativas propias y foco compartido.
+      progression.py   # Desafios persistentes y desbloqueos sin dinero gratis.
       simulation.py    # Loop de juego: new_game, apply_action, quiet months, finales.
       ui.py            # enrich_state, badges, alertas, feedback, perfil de inversor.
       report.py        # Postmortem: patrones, consejos, key_moments, benchmarks, final_report.
@@ -80,6 +82,18 @@ python cashflow_game/run.py
 Abrir `http://127.0.0.1:5000/` en el navegador.
 
 El estado de cada partida se persiste en SQLite (`cashflow_game/instance/cashflow.db`), asi que sobrevive reinicios y workers multiples.
+
+## Como jugar: rondas estrategicas
+
+- **Una iniciativa opcional por ronda:** abre «Tu iniciativa» para invertir en un fondo, formarte, descansar o elegir una deuda para amortizar. Vender activos y recortar gastos consumen el mismo foco. El foco no se acumula.
+- **Resuelve el evento para continuar:** compara el efecto inmediato sobre caja, flujo, reserva, energia y educacion. Los riesgos se muestran aparte; las proyecciones no garantizan resultados futuros.
+- **Ocho hitos persistentes:** elige que desafio seguir. Los logros desbloquean decisiones y herramientas, nunca dinero gratis: primer ingreso pasivo → cartera de rentas; reserva de tres meses → horizonte automatico de seis meses; sin deudas → crear un negocio; educacion 3 → analisis de inversiones.
+- **Avance agil o mes a mes:** cambia el ritmo desde la consola. En avance agil se simulan hasta tres meses (seis con el desbloqueo), pagando gastos, intereses e inflacion cada mes. Se pausa ante cambios importantes, consecuencias pendientes, hitos o finales. No se automatican compras ni decisiones.
+- **Opciones bloqueadas visibles:** puedes ver los requisitos que te faltan. Estudiar o vender puede habilitar una opcion del mismo evento sin cambiar su precio cotizado.
+
+Las partidas anteriores se actualizan de forma aditiva al abrirlas: se conservan dinero, activos, deudas y eventos. Los formularios incluyen la revision de la partida para evitar repetir decisiones desde otra pestaña; los POST de juego requieren el campo `revision` que entrega `/game`.
+
+Los 15–20 minutos siguen siendo una meta de diseño, no una duracion garantizada. El ritmo y la dificultad se verifican con simulaciones y partidas humanas.
 
 ## Produccion
 
@@ -125,8 +139,13 @@ docker compose up -d
 ## Pruebas
 
 ```bash
+pip install pytest
 python -m pytest tests/ -q
 ```
+
+Sin pytest tambien se puede ejecutar `python -m unittest discover -s tests -q`.
+Para evaluar balance con bots que usan las iniciativas: `python scripts/balance_sim.py --runs 10`.
+El harness usa semillas estables y reporta, ademas del resultado, rondas, iniciativas y meses automaticos por profesion. Los bots no sustituyen pruebas de diversion con jugadores.
 
 ## Contribucion
 

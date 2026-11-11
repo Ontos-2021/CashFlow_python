@@ -9,9 +9,10 @@ from .actions import (
     accrue_debt_interest, amount, apply_action_effects, cut_expenses,
     normalize_state, pay_down_debt, pay_down_debt_action, resolve_action_amounts,
     sell_assets, sell_one_asset, update_decision_records,
+    action_lock_reason, preview_action,
 )
 from .simulation import (
-    action_risk_tags, advance_time, apply_action, apply_market_drift,
+    action_risk_tags, advance_time, advance_to_decision, apply_action, apply_market_drift, apply_strategic_action,
     apply_monthly_cashflow, asset_events_append, check_end_conditions,
     event_fits_state, find_asset_by_name, find_debt_by_name, is_quiet_month,
     maybe_salary_shock, minor_event, new_game, partial_outcome, pick_event,
@@ -27,3 +28,5 @@ from .report import (
     actionable_advice, best_asset, diagnose_patterns, educational_summary,
     final_report, get_benchmarks, key_moments, worst_liability,
 )
+from .progression import MILESTONES, initialize_progression, progression_view, strategy_used, unlocked, update_progression
+from .strategy import management_choice, strategy_choices

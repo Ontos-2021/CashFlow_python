@@ -9,12 +9,12 @@ Uso:
 """
 
 import argparse
+import hashlib
 import json
 import os
 import random as random_module
 import sys
 from collections import Counter
-from copy import deepcopy
 from statistics import median
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
@@ -23,13 +23,12 @@ sys.path.insert(0, os.path.join(ROOT, "cashflow_game"))
 from app.game_engine import (  # noqa: E402
     PROFESSIONS,
     apply_action,
-    apply_action_effects,
+    apply_strategic_action,
     enrich_state,
     metrics,
-    monthly_obligations,
     new_game,
-    normalize_state,
-    pay_down_debt_action,
+    preview_action,
+    strategy_choices,
 )
 
 CRITICAL_TAGS = {"Caja negativa", "Supervivencia critica", "Riesgo de burnout"}
@@ -46,16 +45,32 @@ def run_game(profession_id, policy, seed):
         event = state.get("current_event")
         if not event:
             break
-        if policy == "safe" and not state.get("action_used_this_month", {}).get("pay_debt"):
-            if state.get("debts") and state.get("cash", 0) > monthly_obligations(state) * 2:
-                result = pay_down_debt_action(state)
-                if result:
-                    state.setdefault("action_used_this_month", {})["pay_debt"] = True
+        initiative = choose_strategy(state, policy)
+        if initiative:
+            state = apply_strategic_action(state, initiative)
+            if state["status"] != "playing":
+                break
+            event = state["current_event"]
         action_id = choose_action(state, event, policy)
         state = apply_action(state, action_id)
-        state = enrich_state(state)
         steps += 1
     return state, steps
+
+
+def choose_strategy(state, policy):
+    choices = [choice for choice in strategy_choices(state) if choice["available"]]
+    if policy == "random":
+        return random_module.choice(choices)["id"] if choices and random_module.random() < 0.7 else None
+    if state["stress"] >= 65:
+        return "rest"
+    affordable = [c for c in choices if c["preview"]["runway_after"] >= 3 and c["preview"]["stress_after"] < 75]
+    debt_choices = [c for c in affordable if c["id"].startswith("repay_")]
+    if debt_choices and max(d.get("rate", 0) for d in state["debts"]) >= 0.15:
+        return max(debt_choices, key=lambda c: state["debts"][int(c["id"].split("_")[1])].get("rate", 0))["id"]
+    if state["education"] < 3 and any(c["id"] == "study" for c in affordable):
+        return "study"
+    investments = [c for c in affordable if c["id"] in {"invest", "income_portfolio", "business"}]
+    return max(investments, key=lambda c: c["preview"]["cashflow_after"])["id"] if investments else None
 
 
 def choose_action(state, event, policy):
@@ -75,12 +90,9 @@ def safe_choose(state, actions):
     for action_id, action in actions.items():
         tags = action.get("risk_tags", [])
         critical = any(tag in CRITICAL_TAGS for tag in tags)
-        sim = deepcopy(state)
-        apply_action_effects(sim, action)
-        normalize_state(sim)
-        after = metrics(sim)
-        delta_fr = after["freedom_ratio"] - before_fr
-        cash = sim["cash"]
+        after = preview_action(state, action)
+        delta_fr = after["freedom_ratio_after"] - before_fr
+        cash = after["cash_after"]
         candidates.append((not critical, delta_fr, cash, action_id))
     candidates.sort(reverse=True)
     return candidates[0][3]
@@ -108,6 +120,9 @@ def collect_run_result(state, profession_id, policy, run_idx, steps):
         "best_decision": state.get("best_decision"),
         "worst_decision": state.get("worst_decision"),
         "steps": steps,
+        "strategic_actions": state.get("strategic_actions_taken", 0),
+        "automatic_months": state.get("automatic_months", 0),
+        "milestones": len(state.get("milestones", {})),
     }
 
 
@@ -118,7 +133,7 @@ def run_matrix(runs_per_cell):
     for profession_id in PROFSSION_IDS:
         for policy in ("random", "safe"):
             for run_idx in range(runs_per_cell):
-                seed = hash((profession_id, policy, run_idx)) & 0xFFFFFFFF
+                seed = int.from_bytes(hashlib.sha256(f"{profession_id}:{policy}:{run_idx}".encode()).digest()[:4], "big")
                 state, steps = run_game(profession_id, policy, seed)
                 result = collect_run_result(state, profession_id, policy, run_idx, steps)
                 results.append(result)
@@ -161,6 +176,9 @@ def aggregate(results):
                 "median_runway": round(median(runways), 1),
                 "median_stress": median(stresses),
                 "median_quiet_months": median(quiet),
+                "median_steps": median(r["steps"] for r in cell_results),
+                "median_strategic_actions": median(r["strategic_actions"] for r in cell_results),
+                "median_automatic_months": median(r["automatic_months"] for r in cell_results),
                 "profiles": dict(profiles),
                 "event_freq": dict(event_freq.most_common(10)),
             }
