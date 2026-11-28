@@ -3,12 +3,14 @@ services:
     build: .
     restart: unless-stopped
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
       # Obligatoria: la app no arranca con una clave vacía, de ejemplo o corta.
       SECRET_KEY: ${SECRET_KEY:-}
       # Local sin HTTPS: la cookie de sesión no puede ser Secure.
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      # Sin proxy delante en local: no confiar en cabeceras X-Forwarded-*.
+      TRUST_PROXY: ${TRUST_PROXY:-false}
     volumes:
       - cashflow_data:/app/cashflow_game/instance
 

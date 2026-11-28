@@ -18,14 +18,17 @@ RUN useradd --create-home --uid 10001 cashflow \
     && mkdir -p /app/cashflow_game/instance \
     && chown -R cashflow:cashflow /app/cashflow_game/instance
 
+COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
+RUN chmod 0755 /usr/local/bin/docker-entrypoint.sh
+
 WORKDIR /app/cashflow_game
-USER cashflow
 
 EXPOSE 8000
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"
 
+ENTRYPOINT ["/usr/local/bin/docker-entrypoint.sh"]
 CMD ["gunicorn", "--bind", "0.0.0.0:8000", "--workers", "2", "--threads", "2", \
      "--timeout", "120", "--forwarded-allow-ips", "*", \
      "--access-logfile", "-", "--error-logfile", "-", "wsgi:app"]

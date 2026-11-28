@@ -13,6 +13,7 @@ DEFAULT_DEV_SECRET = 'dev-secret-change-me'
 
 def production_secret_problem(secret):
     """Return a reason why `secret` is unsafe for production, or None."""
+    secret = (secret or '').strip()
     if not secret:
         return 'SECRET_KEY no está definida'
     if secret in {DEFAULT_DEV_SECRET, 'cambiar-esta-clave-en-produccion', 'pon-aqui-una-clave-aleatoria'}:

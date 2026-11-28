@@ -29,7 +29,7 @@
         if (valid.indexOf(tab) === -1) tab = DEFAULT_TAB;
         app.dataset.tab = tab;
         links.forEach(function (link) {
-            if (link.dataset.tab === tab) link.setAttribute('aria-current', 'page');
+            if (link.dataset.tab === tab) link.setAttribute('aria-current', 'location');
             else link.removeAttribute('aria-current');
         });
         if (!opts || opts.scroll !== false) window.scrollTo(0, 0);
@@ -37,7 +37,8 @@
 
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     var hashTab = (location.hash || '').slice(1);
-    activate(valid.indexOf(hashTab) !== -1 ? hashTab : (readStored() || DEFAULT_TAB));
+    var storedTab = readStored(); // always consume, so it never leaks into a later load
+    activate(valid.indexOf(hashTab) !== -1 ? hashTab : (storedTab || DEFAULT_TAB));
     app.classList.add('tabs-ready');
 
     links.forEach(function (link) {
@@ -65,9 +66,9 @@
         if (valid.indexOf(tab) !== -1) activate(tab);
     });
 
-    // Every decision reloads the page. Goal and pace changes keep the reader
-    // where they were; anything that spends focus or closes a round returns
-    // to "Jugar", where its feedback is rendered.
+    // Every decision reloads the page. Goal and pace changes reopen the same
+    // tab; anything that spends focus or closes a round returns to "Jugar",
+    // where its feedback is rendered.
     document.addEventListener('submit', function (event) {
         var form = event.target;
         var action = form.getAttribute('action') || '';
@@ -88,16 +89,23 @@
                 button.dataset.autoDisabled = 'true';
             });
         }, 0);
+        // If the navigation never happens (offline, timeout), unlock the board.
+        window.setTimeout(unlock, 10000);
     });
 
-    // Back/forward cache restores disabled buttons; re-enable them.
-    window.addEventListener('pageshow', function (event) {
-        if (!event.persisted) return;
+    function unlock() {
         document.querySelectorAll('form[data-submitted]').forEach(function (form) { delete form.dataset.submitted; });
         document.querySelectorAll('button.is-busy').forEach(function (button) { button.classList.remove('is-busy'); });
         document.querySelectorAll('button[data-auto-disabled]').forEach(function (button) {
             button.disabled = false;
             delete button.dataset.autoDisabled;
         });
+    }
+
+    // Back/forward cache restores disabled buttons; re-enable them.
+    window.addEventListener('pageshow', function (event) {
+        if (!event.persisted) return;
+        readStored();
+        unlock();
     });
 })();

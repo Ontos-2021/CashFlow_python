@@ -77,6 +77,7 @@ class ProductionConfigTests(unittest.TestCase):
         self.assertIsNotNone(production_secret_problem(None))
         self.assertIsNotNone(production_secret_problem('dev-secret-change-me'))
         self.assertIsNotNone(production_secret_problem('corta'))
+        self.assertIsNotNone(production_secret_problem(' ' * 40))
         self.assertIsNone(production_secret_problem('x' * 40))
 
 

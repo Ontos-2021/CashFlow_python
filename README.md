@@ -182,4 +182,5 @@ Este proyecto esta licenciado bajo la Licencia MIT - consulta el archivo LICENSE
 - Build pack Dockerfile, puerto 8000, health check `GET /healthz`.
 - Variables: `SECRET_KEY` obligatoria (≥ 32 caracteres; el contenedor no arranca con una clave vacía, de ejemplo o corta). `SESSION_COOKIE_SECURE=true` y `TRUST_PROXY=true` vienen por defecto en la imagen.
 - Almacenamiento persistente montado en `/app/cashflow_game/instance` (SQLite con las partidas).
-- El contenedor corre como usuario sin privilegios (`uid 10001`).
+- El contenedor arranca como root solo para dar al usuario `cashflow` (`uid 10001`) permiso sobre el volumen y luego baja de privilegios antes de iniciar gunicorn.
+- Publicar solo por HTTPS: con `SESSION_COOKIE_SECURE=true` el navegador descarta la cookie por HTTP y la partida no persiste.

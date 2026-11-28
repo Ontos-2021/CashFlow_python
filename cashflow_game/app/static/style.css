@@ -1996,6 +1996,7 @@ button, a, summary, label { touch-action: manipulation; }
 .kpi-card .value small { font-size: 0.62em; font-weight: 700; color: var(--muted); margin-left: 1px; }
 
 .hud { display: contents; }
+.visually-hidden { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap; }
 .mobile-tabs { display: none; }
 
 button.is-busy { opacity: 0.7; cursor: progress; }
@@ -2176,8 +2177,8 @@ button.is-busy .focus-cost::after { content: " …"; }
     .mobile-tabs .tab-icon { width: 22px; height: 22px; }
     .jump-strategy { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; }
     .strategy-panel { scroll-margin-top: 150px; }
-    .mobile-tabs a[aria-current="page"] { color: var(--text); background: rgba(108, 168, 255, 0.12); }
-    .mobile-tabs a[aria-current="page"] .tab-icon { color: var(--green); }
+    .mobile-tabs a[aria-current] { color: var(--text); background: rgba(108, 168, 255, 0.12); }
+    .mobile-tabs a[aria-current] .tab-icon { color: var(--green); }
     .tab-dot {
         position: absolute;
         top: 8px;
