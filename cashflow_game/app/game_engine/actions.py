@@ -80,7 +80,7 @@ def apply_action_effects(state, action, preview=False):
     state["lifestyle_inflation"] += action.get("lifestyle", 0)
     if action.get("salary_risk") and not preview and random() < action["salary_risk"]:
         state["salary"] = round(state["salary"] * 0.75, 2)
-        state["dangerous_moment"] = "Ignorar riesgo laboral termino en recorte de ingresos"
+        state["dangerous_moment"] = "Ignorar el riesgo laboral terminó en recorte de ingresos"
     if action.get("asset"):
         asset = deepcopy(action["asset"])
         if not action.get("_effects_resolved"):
@@ -122,7 +122,7 @@ def apply_action_effects(state, action, preview=False):
             state.setdefault("schedule", []).append({
                 "due_month": state["month"] + entry.get("delay", 1),
                 "label": entry.get("label", "Consecuencia programada"),
-                "source": entry.get("source", "Decision previa"),
+                "source": entry.get("source", "Decisión previa"),
                 "effect": effect,
             })
 

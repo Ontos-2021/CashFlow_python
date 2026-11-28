@@ -14,12 +14,12 @@ PROFESSIONS = {
         "education": 1,
         "stress": 28,
         "credit_score": 660,
-        "debts": [{"name": "Tarjeta de credito", "type": "Credit card", "balance": 2400, "payment": 120, "rate": 0.32, "stress": 8}],
+        "debts": [{"name": "Tarjeta de crédito", "type": "Credit card", "balance": 2400, "payment": 120, "rate": 0.32, "stress": 8}],
     },
     "programador": {
         "name": "Programador",
-        "summary": "Buen ingreso, alta empleabilidad y riesgo de subir gastos demasiado rapido.",
-        "risk_profile": "Optimizador tecnico",
+        "summary": "Buen ingreso, alta empleabilidad y riesgo de subir gastos demasiado rápido.",
+        "risk_profile": "Optimizador técnico",
         "career_stability": 74,
         "age": 25,
         "cash": 4500,
@@ -28,7 +28,7 @@ PROFESSIONS = {
         "education": 2,
         "stress": 28,
         "credit_score": 710,
-        "debts": [{"name": "Prestamo estudiantil", "type": "Student loan", "balance": 12000, "payment": 260, "rate": 0.09, "stress": 4}],
+        "debts": [{"name": "Préstamo estudiantil", "type": "Student loan", "balance": 12000, "payment": 260, "rate": 0.09, "stress": 4}],
     },
     "docente": {
         "name": "Docente",
@@ -45,7 +45,7 @@ PROFESSIONS = {
         "debts": [],
     },
     "medico": {
-        "name": "Medico joven",
+        "name": "Médico joven",
         "summary": "Ingreso alto, deuda alta y estilo de vida costoso.",
         "risk_profile": "Alto ingreso diferido",
         "career_stability": 86,
@@ -57,7 +57,7 @@ PROFESSIONS = {
         "stress": 32,
         "credit_score": 700,
         "debts": [
-            {"name": "Prestamo estudiantil", "type": "Student loan", "balance": 25000, "payment": 350, "rate": 0.08, "stress": 8},
+            {"name": "Préstamo estudiantil", "type": "Student loan", "balance": 25000, "payment": 350, "rate": 0.08, "stress": 8},
             {"name": "Auto financiado", "type": "Auto loan", "balance": 12000, "payment": 300, "rate": 0.12, "stress": 6},
         ],
     },
@@ -73,7 +73,7 @@ PROFESSIONS = {
         "education": 1,
         "stress": 28,
         "credit_score": 640,
-        "debts": [{"name": "Tarjeta de credito", "type": "Credit card", "balance": 5200, "payment": 210, "rate": 0.34, "stress": 10}],
+        "debts": [{"name": "Tarjeta de crédito", "type": "Credit card", "balance": 5200, "payment": 210, "rate": 0.34, "stress": 10}],
     },
     "freelancer": {
         "name": "Freelancer creativo",
@@ -93,11 +93,20 @@ PROFESSIONS = {
 
 
 WORLD_STATES = [
-    {"name": "Expansion", "inflation": 0.003, "asset_price": 1.08, "income_risk": 0.02, "credit": 1.15, "description": "Credito accesible, empleos fuertes y activos caros."},
+    {"name": "Expansion", "inflation": 0.003, "asset_price": 1.08, "income_risk": 0.02, "credit": 1.15, "description": "Crédito accesible, empleos fuertes y activos caros."},
     {"name": "Estable", "inflation": 0.002, "asset_price": 1.0, "income_risk": 0.04, "credit": 1.0, "description": "Mercados equilibrados y oportunidades razonables."},
-    {"name": "Recesion", "inflation": 0.0005, "asset_price": 0.86, "income_risk": 0.11, "credit": 0.72, "description": "Activos baratos, ingresos fragiles y credito exigente."},
+    {"name": "Recesion", "inflation": 0.0005, "asset_price": 0.86, "income_risk": 0.11, "credit": 0.72, "description": "Activos baratos, ingresos frágiles y crédito exigente."},
     {"name": "Recuperacion", "inflation": 0.001, "asset_price": 0.94, "income_risk": 0.06, "credit": 0.92, "description": "El mercado mejora y aparecen oportunidades subvaloradas."},
 ]
+
+
+# Nombres visibles de los estados del mundo. Las claves (sin tilde) se usan en la lógica.
+WORLD_DISPLAY_NAMES = {
+    "Expansion": "Expansión",
+    "Estable": "Estable",
+    "Recesion": "Recesión",
+    "Recuperacion": "Recuperación",
+}
 
 
 LIQUIDITY_BY_TYPE = {

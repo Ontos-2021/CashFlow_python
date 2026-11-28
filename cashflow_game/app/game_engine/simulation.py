@@ -1,7 +1,7 @@
 from copy import deepcopy
 from random import choice, random, uniform
 
-from .constants import PROFESSIONS, WORLD_STATES
+from .constants import PROFESSIONS, WORLD_DISPLAY_NAMES, WORLD_STATES
 from .events import BASE_EVENTS, MINOR_EVENTS, PROFESSION_EVENTS
 from .metrics import debt_payments, display_age, metrics, session_phase, simple_snapshot
 from .actions import (
@@ -145,14 +145,14 @@ def quiet_month_event(state):
         "category": "Quiet",
         "phase": "survival",
         "title": "Mes tranquilo",
-        "description": "Tu flujo es positivo, tenes reserva y no hay decisiones urgentes. Avanzar meses te acerca a la siguiente oportunidad.",
+        "description": "Tu flujo es positivo, tienes reserva y no hay decisiones urgentes. Avanzar meses te acerca a la siguiente oportunidad.",
         "actions": {
             "advance": {
                 "label": f"Avanzar {months} {'mes' if months == 1 else 'meses'}",
                 "quiet": True,
                 "skip_months": months,
                 "lesson": "Tiempo compuesto",
-                "interpretation": f"Avanzaste {months} {'mes' if months == 1 else 'meses'}. El tiempo tambien compone cuando tu estructura financiera esta sana.",
+                "interpretation": f"Avanzaste {months} {'mes' if months == 1 else 'meses'}. El tiempo también compone cuando tu estructura financiera está sana.",
             },
         },
     }
@@ -276,7 +276,7 @@ def prepare_event_for_state(event, state):
             actions[key] = resolved
     event["options"] = options
     event["locked_actions"] = locked
-    event["actions"] = actions or {"skip": {"label": "Pasar", "lesson": "Contexto", "interpretation": "Esta oportunidad no encaja con tu situacion actual."}}
+    event["actions"] = actions or {"skip": {"label": "Pasar", "lesson": "Contexto", "interpretation": "Esta oportunidad no encaja con tu situación actual."}}
     for action in event["actions"].values():
         action["risk_tags"] = action_risk_tags(state, action)
     return event
@@ -352,7 +352,7 @@ def maybe_salary_shock(state):
         loss = round(state["salary"] * 0.18, 2)
         state["salary"] -= loss
         state["stress"] += 6
-        state["dangerous_moment"] = "Recorte de ingresos durante " + state["world"]["name"]
+        state["dangerous_moment"] = "Recorte de ingresos durante " + WORLD_DISPLAY_NAMES.get(state["world"]["name"], state["world"]["name"])
         asset_events_append(state, "salary_shock", "Recorte de ingresos (-$" + str(int(loss)) + ")")
 
 
@@ -369,7 +369,7 @@ def apply_action(state, action_id):
         event = prepare_event_for_state(event, state)
     action = event["actions"].get(action_id)
     if not action:
-        state["last_feedback"] = feedback("Accion invalida", "Esa opcion no esta disponible.", "Revisa tus alternativas antes de decidir.")
+        state["last_feedback"] = feedback("Acción inválida", "Esa opción no está disponible.", "Revisa tus alternativas antes de decidir.")
         return enrich_state(state)
     if action_lock_reason(state, action):
         state["last_feedback"] = feedback("Opción no disponible", action_lock_reason(state, action), "Revisa tus alternativas antes de decidir.")
@@ -558,15 +558,15 @@ def check_end_conditions(state):
     elif state["insolvent_months"] >= 3 and data["cashflow"] < 0:
         state["status"] = "lost"
         state["outcome"] = "Debt trapped"
-        state["last_feedback"] = feedback("Insolvencia", "La caja negativa se mantuvo demasiado tiempo y tus pagos mensuales siguieron corriendo.", "La fragilidad mata antes que la falta de ambicion.")
+        state["last_feedback"] = feedback("Insolvencia", "La caja negativa se mantuvo demasiado tiempo y tus pagos mensuales siguieron corriendo.", "La fragilidad mata antes que la falta de ambición.")
     elif state["stress"] >= 99:
         state["status"] = "ended"
         state["outcome"] = "Burnout retirement"
-        state["last_feedback"] = feedback("Burnout financiero", "El plan producia dinero, pero destruyo la capacidad de sostenerlo.", "Una estrategia que no cuida energia no es sostenible.")
+        state["last_feedback"] = feedback("Burnout financiero", "El plan producía dinero, pero destruyó la capacidad de sostenerlo.", "Una estrategia que no cuida la energía no es sostenible.")
     elif state["month"] > 240:
         state["status"] = "ended"
         state["outcome"] = partial_outcome(state)
-        state["last_feedback"] = feedback("Fin de simulacion", "La vida financiera siguio su curso. El resultado muestra tu patron dominante.", "No todo final es victoria o colapso; muchos resultados son compromisos.")
+        state["last_feedback"] = feedback("Fin de la simulación", "La vida financiera siguio su curso. El resultado muestra tu patron dominante.", "No todo final es victoria o colapso; muchos resultados son compromisos.")
 
 
 def partial_outcome(state):

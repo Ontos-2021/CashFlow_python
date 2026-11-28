@@ -2,7 +2,7 @@ import json
 import os
 
 from .metrics import display_age, metrics
-from .ui import investor_profile
+from .ui import DISPLAY_LABELS, investor_profile
 
 
 def best_asset(state):
@@ -38,7 +38,7 @@ def diagnose_patterns(state):
             "id": "cash_hoarder",
             "icon": "💰",
             "title": "Acumulador de caja",
-            "message": f"Tenes ${cash:,.0f} en caja pero solo {len(assets)} activos. La caja parada pierde contra la inflacion.",
+            "message": f"Tienes ${cash:,.0f} en caja pero solo {len(assets)} activos. La caja parada pierde contra la inflación.",
         })
 
     if len(assets) >= 5 and dti > 0.3:
@@ -54,7 +54,7 @@ def diagnose_patterns(state):
             "id": "educator",
             "icon": "🎓",
             "title": "Estudiante permanente",
-            "message": f"Tu nivel educativo ({education}/10) desbloqueo oportunidades premium. El conocimiento fue tu mejor inversion.",
+            "message": f"Tu nivel educativo ({education}/10) desbloqueó oportunidades premium. El conocimiento fue tu mejor inversión.",
         })
 
     if max_stress >= 85:
@@ -62,7 +62,7 @@ def diagnose_patterns(state):
             "id": "burnout_chaser",
             "icon": "🔥",
             "title": "Cazador de burnout",
-            "message": f"Llegaste a {max_stress}/100 de estres. La energia tambien es capital; un cuerpo agotado no sostiene un plan.",
+            "message": f"Llegaste a {max_stress}/100 de estrés. La energía también es capital; un cuerpo agotado no sostiene un plan.",
         })
 
     if dti > 0.42:
@@ -70,16 +70,17 @@ def diagnose_patterns(state):
             "id": "overleveraged",
             "icon": "⛓️",
             "title": "Sobreapalancado",
-            "message": f"Tus pagos de deuda consumen {dti*100:.0f}% del ingreso. La flexibilidad murio antes que la oportunidad.",
+            "message": f"Tus pagos de deuda consumen {dti*100:.0f}% del ingreso. La flexibilidad murió antes que la oportunidad.",
         })
 
     if len(asset_types) >= 3:
-        types_str = ", ".join(t for t in asset_types if t)
+        type_names = {"Paper assets": "activos financieros", "Real estate": "inmuebles", "Small business": "pequeños negocios", "Education": "educación"}
+        types_str = ", ".join(type_names.get(t, t) for t in asset_types if t)
         patterns.append({
             "id": "diversifier",
             "icon": "🎨",
             "title": "Diversificador",
-            "message": f"Mezclaste {len(asset_types)} tipos de activos ({types_str}). La diversificacion te protegio de la volatilidad.",
+            "message": f"Mezclaste {len(asset_types)} tipos de activos ({types_str}). La diversificación te protegió de la volatilidad.",
         })
 
     if len(assets) == 1 and fr > 0.5:
@@ -87,7 +88,7 @@ def diagnose_patterns(state):
             "id": "concentrator",
             "icon": "🎯",
             "title": "Concentrador",
-            "message": f"Todo tu ingreso pasivo viene de un solo activo. Concentracion extrema = un solo punto de falla.",
+            "message": f"Todo tu ingreso pasivo viene de un solo activo. Concentración extrema = un solo punto de falla.",
         })
 
     won = state.get("status") == "won"
@@ -95,16 +96,16 @@ def diagnose_patterns(state):
         patterns.append({
             "id": "quick_win",
             "icon": "⚡",
-            "title": "Victoria rapida",
-            "message": f"Liberte en menos de {state['month']} meses. Disciplina temprana compuesta rapido.",
+            "title": "Victoria rápida",
+            "message": f"Te liberaste en menos de {state['month']} meses. La disciplina temprana compone rápido.",
         })
 
     if won and state.get("month", 0) >= 120:
         patterns.append({
             "id": "late_bloomer",
             "icon": "🌱",
-            "title": "Tardio pero constante",
-            "message": f"Liberte en {state['month']} meses. La paciencia tambien es estrategia.",
+            "title": "Tardío pero constante",
+            "message": f"Te liberaste en {state['month']} meses. La paciencia también es estrategia.",
         })
 
     if state.get("status") != "won" and fr >= 0.85:
@@ -123,34 +124,34 @@ def actionable_advice(state, patterns):
     pattern_ids = {p["id"] for p in patterns}
     advice_pool = {
         "Burnout retirement": [
-            "Proba reducir eventos de Income en tu proxima run. El segundo trabajo no vale el costo humano.",
-            "Prioriza la accion 'Pagar deuda' antes de tomar nuevos riesgos. La deuda ancla el estres.",
+            "Prueba reducir los eventos de ingreso extra en tu próxima partida. El segundo trabajo no vale el costo humano.",
+            "Prioriza la acción 'Pagar deuda' antes de tomar nuevos riesgos. La deuda ancla el estrés.",
         ],
         "Debt trapped": [
             "Ataca primero la deuda de mayor tasa. La tarjeta al 34% destruye flujo silenciosamente.",
-            "En tu proxima run, usa la accion 'Pagar deuda' apenas tengas cash > 2x obligaciones.",
+            "En tu próxima partida, usa la acción 'Pagar deuda' apenas tengas caja > 2x obligaciones.",
         ],
         "Financially free": [
-            "Experimenta con mayor riesgo la proxima vez. Podrias haber llegado 2 anos antes con leverage.",
-            "Proba una profesion mas dificil como Medico. Ya dominaste el flujo y la reserva.",
+            "Experimenta con mayor riesgo la próxima vez. Podrías haber llegado 2 años antes con apalancamiento.",
+            "Prueba una profesión más difícil, como Médico joven. Ya dominaste el flujo y la reserva.",
             "Tu siguiente meta podria ser: escalar a 1.5x de libertad. La holgura financia proyectos grandes.",
         ],
         "Slow conservative success": [
-            "Tu paciencia fue tu fortaleza. Proba agregar un activo de mayor yield (Small business) para acelerar.",
+            "Tu paciencia fue tu fortaleza. Prueba agregar un activo de mayor yield (un pequeño negocio) para acelerar.",
         ],
         "Business success": [
-            "Excelente uso de small business. La proxima: protege esos activos con diversificacion en paper assets.",
+            "Excelente uso de los pequeños negocios. La próxima vez, protege esos activos diversificando en activos financieros.",
         ],
         "High net worth, low liquidity": [
-            "Tenes activos pero poca caja. La proxima: vende 20% de un activo y guarda 6 meses de reserva.",
+            "Tienes activos pero poca caja. La próxima vez, vende el 20% de un activo y guarda 6 meses de reserva.",
         ],
     }
     pool = advice_pool.get(outcome, [
-        "Tu proximo paso: prioriza activos con income > 20/mes sobre ahorro en caja.",
-        "Sube educacion a 5 antes de buscar oportunidades premium. El conocimiento paga sola.",
+        "Tu próximo paso: prioriza activos con ingresos > $20/mes sobre el ahorro en caja.",
+        "Sube tu educación a 5 antes de buscar oportunidades premium. El conocimiento se paga solo.",
     ])
     if "near_miss" in pattern_ids:
-        return "Estabas a un activo de ganar. La proxima run: invierte mas temprano, no mas grande."
+        return "Estabas a un activo de ganar. En la próxima partida, invierte más temprano, no más grande."
     return pool[hash(state.get("profession", "")) % len(pool)]
 
 
@@ -199,17 +200,17 @@ def final_report(state):
     benchmarks = get_benchmarks(state.get("profession_id", ""))
     assets = state.get("assets", [])
     summary = (
-        f"Termine como {state['profession']} a los {display_age(state)}. "
+        f"Terminé como {state['profession']} a los {display_age(state)}. "
         f"Patrimonio neto: ${data['net_worth']:,.0f}. "
         f"Ingreso pasivo: ${data['passive_income']:,.0f}/mes. "
         f"Reserva: {data['runway']} meses. "
-        f"Perfil: {investor_profile(state)}."
+        f"Perfil: {DISPLAY_LABELS.get(investor_profile(state), investor_profile(state))}."
     )
     return {
         "outcome": outcome,
         "simulated_years": round((state["month"] - 1) / 12, 1),
-        "biggest_win": state.get("best_decision") or "Aun no hubo una decision transformadora.",
-        "biggest_mistake": state.get("worst_decision") or "No se detecto un error critico.",
+        "biggest_win": state.get("best_decision") or "Aún no hubo una decisión transformadora.",
+        "biggest_mistake": state.get("worst_decision") or "No se detectó un error crítico.",
         "dangerous_moment": state.get("dangerous_moment") or "No hubo un momento de peligro extremo.",
         "best_asset": best_asset(state),
         "worst_liability": worst_liability(state),
@@ -231,13 +232,13 @@ def final_report(state):
 
 def educational_summary(state, data, outcome):
     if outcome == "Financially free":
-        return "Construiste libertad con dos defensas: flujo pasivo y reserva. El juego no premia solo ganar mas, premia depender menos."
+        return "Construiste libertad con dos defensas: flujo pasivo y reserva. El juego no premia solo ganar más, premia depender menos."
     if outcome in {"Debt trapped", "Overleveraged collapse"}:
-        return "El problema no fue una sola compra. Fueron obligaciones que siguieron llegando cuando la caja dejo de acompanar."
+        return "El problema no fue una sola compra. Fueron obligaciones que siguieron llegando cuando la caja dejó de acompañar."
     if outcome == "High net worth, low liquidity":
         return "Tener activos no es igual a estar seguro. La liquidez decide si puedes sobrevivir sin vender en mal momento."
     if state["stress"] > 80:
-        return "La estrategia produjo avance financiero, pero compro ese avance con estres. La energia tambien es capital."
+        return "La estrategia produjo avance financiero, pero compró ese avance con estrés. La energía también es capital."
     if data["runway"] >= 6:
         return "Tu seguridad vino de tener margen. La reserva no maximiza retorno, maximiza opciones."
-    return "Tu resultado quedo en el medio: suficiente progreso para aprender, suficiente friccion para jugar otra vez mejor."
+    return "Tu resultado quedó en el medio: suficiente progreso para aprender, suficiente fricción para jugar otra vez mejor."

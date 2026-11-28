@@ -21,7 +21,7 @@ def monthly_obligations(state):
 def display_age(state):
     years = state["age"]
     months = (state["month"] - 1) % 12
-    return f"{years} anos" if months == 0 else f"{years} anos y {months} meses"
+    return f"{years} años" if months == 0 else f"{years} años y {months} meses"
 
 
 def session_phase(state):

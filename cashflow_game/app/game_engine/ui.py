@@ -1,6 +1,7 @@
 from copy import deepcopy
 
 from .actions import preview_action
+from .constants import WORLD_DISPLAY_NAMES
 from .metrics import asset_value, debt_balance, display_age, metrics, session_phase
 from .progression import progression_view, strategy_used, update_progression
 from .strategy import management_choice, strategy_choices
@@ -23,6 +24,7 @@ DISPLAY_LABELS = {
     'Debt Survivor': 'Superviviente de la deuda', 'Balanced Capitalist': 'Inversor equilibrado',
     'Investment': 'Inversión', 'Income': 'Ingreso', 'Expense': 'Gasto', 'Debt': 'Deuda',
     'Knowledge': 'Conocimiento', 'Quiet': 'Mes tranquilo',
+    **{key: value for key, value in WORLD_DISPLAY_NAMES.items() if key != value},
 }
 
 
@@ -85,19 +87,19 @@ def build_feedback(action, before_snapshot, after_snapshot, before, after):
     scheduled = action.get("delayed", [])
     for entry in scheduled:
         changes.append(f"Programado · {entry.get('label', 'Consecuencia')} · en {entry.get('delay', 1)} meses")
-    return feedback("Decision aplicada", action.get("interpretation", "Tu estado financiero cambio."), action.get("lesson", "Consecuencia financiera"), changes, alerts, badges)
+    return feedback("Decisión aplicada", action.get("interpretation", "Tu estado financiero cambió."), action.get("lesson", "Consecuencia financiera"), changes, alerts, badges)
 
 
 def next_risk_alerts(snapshot, data):
     alerts = []
     if snapshot["stress"] >= 85:
-        alerts.append("Tu estres esta en zona roja. Una decision mas exigente puede terminar la partida por burnout.")
+        alerts.append("Tu estrés está en zona roja. Una decisión más exigente puede terminar la partida por burnout.")
     if data["runway"] < 1:
         alerts.append("Tu reserva no cubre un mes completo. Cualquier shock puede forzar deuda o insolvencia.")
     if data["debt_to_income"] > 0.42:
         alerts.append("Tus pagos de deuda consumen demasiado ingreso. Perdiste flexibilidad.")
     if data["opportunity_readiness"] >= 80:
-        alerts.append("Estas preparado para oportunidades grandes: buena caja, baja presion y margen de decision.")
+        alerts.append("Estás preparado para oportunidades grandes: buena caja, baja presión y margen de decisión.")
     return alerts
 
 
@@ -144,19 +146,19 @@ def contextual_alerts(state):
     data = metrics(state)
     alerts = []
     if state["stress"] >= 85:
-        alerts.append({"title": "Riesgo de burnout", "message": "Tu energia esta en zona roja. Descansar, delegar o bajar obligaciones puede ser una jugada ganadora.", "kind": "danger"})
+        alerts.append({"title": "Riesgo de burnout", "message": "Tu energía está en zona roja. Descansar, delegar o bajar obligaciones puede ser una jugada ganadora.", "kind": "danger"})
     elif state["stress"] >= 70:
-        alerts.append({"title": "Tension alta", "message": "Todavia podes avanzar, pero cada decision exigente reduce tu margen humano.", "kind": "warning"})
+        alerts.append({"title": "Tensión alta", "message": "Todavía puedes avanzar, pero cada decisión exigente reduce tu margen humano.", "kind": "warning"})
     if state["cash"] < 0:
-        alerts.append({"title": "Caja negativa", "message": "Estas financiando la vida diaria. Si esto dura, la partida puede terminar en insolvencia.", "kind": "danger"})
+        alerts.append({"title": "Caja negativa", "message": "Estás financiando la vida diaria. Si esto dura, la partida puede terminar en insolvencia.", "kind": "danger"})
     elif data["runway"] < 1:
-        alerts.append({"title": "Supervivencia critica", "message": "Tu reserva no cubre un mes. Liquidez primero, crecimiento despues.", "kind": "danger"})
+        alerts.append({"title": "Supervivencia critica", "message": "Tu reserva no cubre un mes. Liquidez primero, crecimiento después.", "kind": "danger"})
     elif data["runway"] < 3:
-        alerts.append({"title": "Reserva baja", "message": "Podes jugar oportunidades, pero un shock te deja sin defensa.", "kind": "warning"})
+        alerts.append({"title": "Reserva baja", "message": "Puedes jugar oportunidades, pero un shock te deja sin defensa.", "kind": "warning"})
     if not state["debts"]:
-        alerts.append({"title": "Libre de deuda", "message": "Tu flujo no tiene acreedores. El nuevo desafio es construir activos sin perder esa libertad.", "kind": "good"})
+        alerts.append({"title": "Libre de deuda", "message": "Tu flujo no tiene acreedores. El nuevo desafío es construir activos sin perder esa libertad.", "kind": "good"})
     if not state["assets"]:
-        alerts.append({"title": "Dependes del salario", "message": "Si tu ingreso activo falla, no hay activos trabajando por vos todavia.", "kind": "warning"})
+        alerts.append({"title": "Dependes del salario", "message": "Si tu ingreso activo falla, no hay activos trabajando por ti todavía.", "kind": "warning"})
     return alerts[:3]
 
 
