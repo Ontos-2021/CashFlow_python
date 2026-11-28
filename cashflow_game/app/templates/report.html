@@ -94,17 +94,17 @@
 {% set bm = state.report.benchmarks %}
 <section class="card" style="margin-top: 24px; padding: 24px;">
     <h3 style="margin-top: 0;">Tu partida vs promedio de {{ state.profession }}</h3>
-    <p class="muted" style="font-size:0.78rem; margin-top:-8px;">Basado en {{ bm.runs }} simulaciones con bot safe.</p>
+    <p class="muted" style="font-size:0.78rem; margin-top:-8px;">Basado en {{ bm.runs }} partidas simuladas con una estrategia prudente.</p>
     <div class="benchmark-grid">
         <div class="bench-row">
-            <span class="bench-label">Win rate promedio</span>
+            <span class="bench-label">Tasa de victoria</span>
             <span class="bench-val">{{ "{:.0%}".format(bm.win_rate) }}</span>
             <span class="bench-vs">Tu partida: <strong>{{ "GANASTE" if state.report.outcome == "Financially free" else "No ganaste" }}</strong></span>
         </div>
         <div class="bench-row">
-            <span class="bench-label">Freedom ratio mediana</span>
-            <span class="bench-val">{{ "{:.2f}".format(bm.median_freedom_ratio) }}</span>
-            <span class="bench-vs">Tu partida: <strong>{{ "{:.2f}".format(state.metrics.freedom_ratio) }}</strong></span>
+            <span class="bench-label">Libertad financiera mediana</span>
+            <span class="bench-val">{{ "{:.0f}%".format(bm.median_freedom_ratio * 100) }}</span>
+            <span class="bench-vs">Tu partida: <strong>{{ "{:.0f}%".format(state.metrics.freedom_ratio * 100) }}</strong></span>
         </div>
         <div class="bench-row">
             <span class="bench-label">Patrimonio neto mediano</span>
@@ -112,7 +112,7 @@
             <span class="bench-vs">Tu partida: <strong>${{ "{:,.0f}".format(state.metrics.net_worth) }}</strong></span>
         </div>
         <div class="bench-row">
-            <span class="bench-label">Activos mediana</span>
+            <span class="bench-label">Activos (mediana)</span>
             <span class="bench-val">{{ "{:.1f}".format(bm.median_assets) }}</span>
             <span class="bench-vs">Tu partida: <strong>{{ state.assets | length }}</strong></span>
         </div>
@@ -171,10 +171,10 @@
                 </div>
             </div>
             <div class="alloc-legend">
-                <div class="alloc-item"><span class="alloc-dot paper"></span>Paper assets <strong>${{ "{:,.0f}".format(alloc['Paper assets']) }}</strong> ({{ "{:.0f}".format(pct_paper) }}%)</div>
-                <div class="alloc-item"><span class="alloc-dot re"></span>Real estate <strong>${{ "{:,.0f}".format(alloc['Real estate']) }}</strong> ({{ "{:.0f}".format(pct_re) }}%)</div>
-                <div class="alloc-item"><span class="alloc-dot sb"></span>Small business <strong>${{ "{:,.0f}".format(alloc['Small business']) }}</strong> ({{ "{:.0f}".format(pct_sb) }}%)</div>
-                <div class="alloc-item"><span class="alloc-dot edu"></span>Education <strong>${{ "{:,.0f}".format(alloc['Education']) }}</strong> ({{ "{:.0f}".format(pct_edu) }}%)</div>
+                <div class="alloc-item"><span class="alloc-dot paper"></span>Activos financieros <strong>${{ "{:,.0f}".format(alloc['Paper assets']) }}</strong> ({{ "{:.0f}".format(pct_paper) }}%)</div>
+                <div class="alloc-item"><span class="alloc-dot re"></span>Inmuebles <strong>${{ "{:,.0f}".format(alloc['Real estate']) }}</strong> ({{ "{:.0f}".format(pct_re) }}%)</div>
+                <div class="alloc-item"><span class="alloc-dot sb"></span>Pequeños negocios <strong>${{ "{:,.0f}".format(alloc['Small business']) }}</strong> ({{ "{:.0f}".format(pct_sb) }}%)</div>
+                <div class="alloc-item"><span class="alloc-dot edu"></span>Educación <strong>${{ "{:,.0f}".format(alloc['Education']) }}</strong> ({{ "{:.0f}".format(pct_edu) }}%)</div>
             </div>
         </div>
     </article>
@@ -244,9 +244,9 @@
         <dl class="stat-list">
             <div><dt>Deuda / ingreso</dt><dd>{{ "{:.0f}".format(state.metrics.debt_to_income * 100) }}%</dd></div>
             <div><dt>Ingreso por activos</dt><dd>{{ "{:.0f}".format(state.metrics.asset_income_ratio * 100) }}%</dd></div>
-            <div><dt>Inflacion de estilo de vida</dt><dd>{{ "{:.0f}".format(state.metrics.lifestyle_inflation * 100) }}%</dd></div>
+            <div><dt>Inflación de estilo de vida</dt><dd>{{ "{:.0f}".format(state.metrics.lifestyle_inflation * 100) }}%</dd></div>
             <div><dt>Riesgo de insolvencia</dt><dd>{{ state.metrics.insolvency_risk }}%</dd></div>
-            <div><dt>Preparacion para oportunidades</dt><dd>{{ state.metrics.opportunity_readiness }}%</dd></div>
+            <div><dt>Preparación para oportunidades</dt><dd>{{ state.metrics.opportunity_readiness }}%</dd></div>
         </dl>
     </article>
     <article class="card">

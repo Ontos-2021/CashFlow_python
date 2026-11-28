@@ -566,7 +566,7 @@ def check_end_conditions(state):
     elif state["month"] > 240:
         state["status"] = "ended"
         state["outcome"] = partial_outcome(state)
-        state["last_feedback"] = feedback("Fin de la simulación", "La vida financiera siguio su curso. El resultado muestra tu patron dominante.", "No todo final es victoria o colapso; muchos resultados son compromisos.")
+        state["last_feedback"] = feedback("Fin de la simulación", "La vida financiera siguió su curso. El resultado muestra tu patrón dominante.", "No todo final es victoria o colapso; muchos resultados son compromisos.")
 
 
 def partial_outcome(state):
