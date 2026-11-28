@@ -7,6 +7,7 @@ DATA_DIR=/app/cashflow_game/instance
 if [ "$(id -u)" = "0" ]; then
     mkdir -p "$DATA_DIR"
     chown -R cashflow:cashflow "$DATA_DIR"
-    exec setpriv --reuid=cashflow --regid=cashflow --init-groups "$@"
+    export HOME=/home/cashflow
+    exec setpriv --reuid=cashflow --regid=cashflow --init-groups --no-new-privs "$@"
 fi
 exec "$@"

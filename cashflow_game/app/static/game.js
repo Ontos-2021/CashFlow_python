@@ -89,8 +89,14 @@
                 button.dataset.autoDisabled = 'true';
             });
         }, 0);
-        // If the navigation never happens (offline, timeout), unlock the board.
-        window.setTimeout(unlock, 10000);
+        // If the navigation never happens (offline), unlock the board. The
+        // server's revision check rejects a late duplicate anyway.
+        unlockTimer = window.setTimeout(unlock, 25000);
+    });
+
+    var unlockTimer = null;
+    window.addEventListener('pagehide', function () {
+        if (unlockTimer) window.clearTimeout(unlockTimer);
     });
 
     function unlock() {

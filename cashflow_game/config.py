@@ -24,7 +24,7 @@ def production_secret_problem(secret):
 
 
 class Config:
-    SECRET_KEY = os.environ.get('SECRET_KEY') or DEFAULT_DEV_SECRET
+    SECRET_KEY = (os.environ.get('SECRET_KEY') or '').strip() or DEFAULT_DEV_SECRET
 
     DATABASE_URL = os.environ.get('DATABASE_URL') or 'sqlite:///' + os.path.join(BASE_DIR, 'instance', 'cashflow.db').replace('\\', '/')
     SQLALCHEMY_DATABASE_URI = DATABASE_URL
