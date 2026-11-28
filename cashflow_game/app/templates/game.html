@@ -1,4 +1,6 @@
 {% extends 'base.html' %}
+{% block body_class %}is-game{% endblock %}
+{% block title %}Mes {{ state.month }} · Cashflow Simulator{% endblock %}
 {% from '_gameplay.html' import preview, feedback %}
 
 {% block content %}
@@ -9,19 +11,21 @@
 {% set month_progress = (state.month / 360) * 100 %}
 {% set ratio_progress = state.metrics.freedom_ratio * 100 %}
 {% set arc_progress = [[month_progress + ratio_progress * 0.4, 100] | min, 4] | max %}
+{% set world_label = {'Expansion': 'Expansión', 'Recesion': 'Recesión', 'Recuperacion': 'Recuperación'}.get(state.world.name, state.world.name) %}
 
 <section class="game-app">
 
+    <div class="hud">
     {# ---------------- Zone A: Header ---------------- #}
     <header class="game-header surface">
-        <a class="game-brand" href="{{ url_for('index') }}" title="Cashflow">CF</a>
+        <a class="game-brand" href="{{ url_for('index') }}" title="Volver al inicio" aria-label="Volver al inicio">CF</a>
 
         <div class="game-identity">
             <span class="prof">{{ state.profession }}</span>
             <span class="meta">Ronda {{ state.decisions_taken + 1 }} · Mes {{ state.month }} · {{ state.display_age }}</span>
         </div>
 
-        <div class="phase-ribbon">
+        <div class="phase-ribbon" aria-label="Fase de tu partida">
             <div class="stop {% if state.phase == 'survival' %}active{% endif %}">Supervivencia</div>
             <div class="stop {% if state.phase == 'growth' %}active{% endif %}">Crecimiento</div>
             <div class="stop {% if state.phase == 'freedom' %}active{% endif %}">Libertad</div>
@@ -29,7 +33,7 @@
         </div>
 
         <div class="world-pill">
-            <span class="name">{{ state.world.name }}</span>
+            <span class="name">{{ world_label }}</span>
             <span class="desc">{{ state.world.description }}</span>
         </div>
     </header>
@@ -44,7 +48,7 @@
 
         <article class="kpi-card {% if state.metrics.cashflow >= 0 %}positive{% else %}negative{% endif %}">
             <span class="label">Flujo</span>
-            <strong class="value">${{ "{:,.0f}".format(state.metrics.cashflow) }}/mes</strong>
+            <strong class="value">${{ "{:,.0f}".format(state.metrics.cashflow) }}<small>/mes</small></strong>
             <span class="trend">{% if state.metrics.cashflow >= 0 %}▲ {% else %}▼ {% endif %}ingreso menos obligaciones</span>
         </article>
 
@@ -54,33 +58,34 @@
             <div class="mini-bar"><div class="progress-bar hero"><i style="width: {{ [state.metrics.freedom_ratio * 100, 100] | min }}%"></i></div></div>
         </article>
 
-        <article class="kpi-card">
+        <article class="kpi-card kpi-secondary">
             <span class="label">Reserva</span>
             <strong class="value">{{ state.metrics.runway }}m</strong>
             <span class="trend">Meta: 6 meses</span>
         </article>
 
         <article class="kpi-card {% if state.stress >= 85 %}negative{% elif state.stress <= 45 %}positive{% endif %}">
-            <span class="label">Estres</span>
-            <strong class="value">{{ state.stress }}/100</strong>
+            <span class="label">Estrés</span>
+            <strong class="value">{{ state.stress }}<small>/100</small></strong>
             <div class="mini-bar"><div class="progress-bar stress"><i style="width: {{ state.stress }}%"></i></div></div>
         </article>
 
-        <article class="kpi-card risk-{% if state.metrics.insolvency_risk >= 60 %}high{% elif state.metrics.insolvency_risk >= 30 %}mid{% else %}low{% endif %}">
+        <article class="kpi-card kpi-secondary risk-{% if state.metrics.insolvency_risk >= 60 %}high{% elif state.metrics.insolvency_risk >= 30 %}mid{% else %}low{% endif %}">
             <span class="edge"></span>
             <span class="label">Riesgo</span>
             <strong class="value {{ 'negative' if state.metrics.insolvency_risk >= 60 else ('positive' if state.metrics.insolvency_risk <= 25 else '') }}">{{ state.metrics.insolvency_risk }}%</strong>
             <span class="trend">Insolvencia</span>
         </article>
     </section>
+    </div>
 
     {# ---------------- Zone C: Workspace 3 columnas ---------------- #}
     <div class="workspace">
 
         {# ---- Condition (left rail) ---- #}
-        <aside class="panel condition-panel">
+        <aside class="panel condition-panel tab-panel" id="tab-finanzas" aria-label="Finanzas">
             <div class="panel-head">
-                <span class="title">Condicion</span>
+                <span class="title">Condición</span>
                 <span class="hint">{{ state.display_labels.get(fs, fs) }}</span>
             </div>
             <div class="panel-body">
@@ -130,7 +135,7 @@
 
                 <div class="metric-block">
                     <div class="row">
-                        <span class="label">Estres</span>
+                        <span class="label">Estrés</span>
                         <span class="val">{{ state.stress }}/100</span>
                     </div>
                     <div class="progress-bar stress">
@@ -153,7 +158,7 @@
                 <div class="metric-mini"><span class="label">Ingreso pasivo</span><span class="val positive">${{ "{:,.0f}".format(state.metrics.passive_income) }}</span></div>
                 <div class="metric-mini"><span class="label">Gastos</span><span class="val negative">${{ "{:,.0f}".format(state.expenses) }}</span></div>
                 <div class="metric-mini"><span class="label">Pago deudas</span><span class="val negative">${{ "{:,.0f}".format(state.metrics.debt_payments) }}</span></div>
-                <div class="metric-mini"><span class="label">Inflacion estilo</span><span class="val {% if state.metrics.lifestyle_inflation > 0.25 %}negative{% elif state.metrics.lifestyle_inflation > 0.1 %}{% else %}positive{% endif %}">{{ "{:.0f}".format(state.metrics.lifestyle_inflation * 100) }}%</span></div>
+                <div class="metric-mini"><span class="label">Inflación de estilo</span><span class="val {% if state.metrics.lifestyle_inflation > 0.25 %}negative{% elif state.metrics.lifestyle_inflation > 0.1 %}{% else %}positive{% endif %}">{{ "{:.0f}".format(state.metrics.lifestyle_inflation * 100) }}%</span></div>
 
                 {% if state.expenses > state.starting_expenses * 1.05 %}
                 <details class="management-panel">
@@ -168,12 +173,12 @@
                 {% endif %}
 
                 <h4 class="section-title">Personal</h4>
-                <div class="metric-mini"><span class="label">Credito</span><span class="val">{{ state.credit_score }}</span></div>
-                <div class="metric-mini"><span class="label">Educacion</span><span class="val">{{ state.education }}/10</span></div>
+                <div class="metric-mini"><span class="label">Crédito</span><span class="val">{{ state.credit_score }}</span></div>
+                <div class="metric-mini"><span class="label">Educación</span><span class="val">{{ state.education }}/10</span></div>
                 <div class="metric-mini"><span class="label">Estabilidad</span><span class="val">{{ state.career_stability }}/100</span></div>
 
                 {% if state.status_badges %}
-                <h4 class="section-title">Senales</h4>
+                <h4 class="section-title">Señales</h4>
                 <div class="chip-row">
                     {% for badge in state.status_badges %}
                     <span class="chip {{ badge.kind }}">{{ state.display_labels.get(badge.label, badge.label) }}</span>
@@ -182,7 +187,7 @@
                 {% endif %}
 
                 {% if state.schedule %}
-                <h4 class="section-title">Proximos shocks</h4>
+                <h4 class="section-title">Próximos shocks</h4>
                 <div class="schedule-list">
                     {% for item in state.schedule[:6] %}
                     <div class="schedule-item">
@@ -196,7 +201,7 @@
         </aside>
 
         {# ---- Scenario (center, focal) ---- #}
-        <section class="panel scenario">
+        <section class="panel scenario tab-panel" id="tab-jugar" aria-label="Jugar">
             <div class="scenario-head">
                 <span class="chip {{ {'Inversion': 'neutral', 'Investment': 'neutral', 'Deuda': 'danger', 'Debt': 'danger', 'Crisis': 'danger', 'Conocimiento': 'good', 'Knowledge': 'good', 'Gasto': 'warning', 'Expense': 'warning', 'Ingreso': 'good', 'Income': 'good', 'Quiet': 'good', 'Summary': 'muted'}.get(state.current_event.category, 'neutral') }}">{{ state.display_labels.get(state.current_event.category, state.current_event.category) }}</span>
                 <div class="right">
@@ -228,6 +233,16 @@
                 </details>
                 {% endif %}
 
+
+                <h1 class="scenario-title">{{ state.current_event.title }}</h1>
+                <p class="scenario-desc">{{ state.current_event.description }}</p>
+
+                <div class="scenario-readiness">
+                    <span class="label">Listo para oportunidades</span>
+                    <div class="mini"><div class="progress-bar"><i style="width: {{ state.metrics.opportunity_readiness }}%"></i></div></div>
+                    <span class="val">{{ state.metrics.opportunity_readiness }}%</span>
+                </div>
+
                 <details class="strategy-panel" id="strategy-panel" {% if state.strategy_used %}data-used="true"{% endif %}>
                     <summary>
                         <span><strong>Tu iniciativa</strong><small>{{ state.last_strategy if state.strategy_used else 'Invierte, estudia, amortiza o recupera energía' }}</small></span>
@@ -249,15 +264,6 @@
                         {% endfor %}
                     </div>
                 </details>
-
-                <h1 class="scenario-title">{{ state.current_event.title }}</h1>
-                <p class="scenario-desc">{{ state.current_event.description }}</p>
-
-                <div class="scenario-readiness">
-                    <span class="label">Listo para oportunidades</span>
-                    <div class="mini"><div class="progress-bar"><i style="width: {{ state.metrics.opportunity_readiness }}%"></i></div></div>
-                    <span class="val">{{ state.metrics.opportunity_readiness }}%</span>
-                </div>
 
                 <div class="action-divider">Resuelve el evento y cierra la ronda</div>
                 <p class="turn-help">Los valores muestran el efecto inmediato. Los riesgos y los meses siguientes pueden cambiar el resultado.</p>
@@ -301,7 +307,7 @@
         </section>
 
         {# ---- Wealth (right rail) ---- #}
-        <aside class="panel wealth-panel">
+        <aside class="panel wealth-panel tab-panel" id="tab-patrimonio" aria-label="Patrimonio">
             <div class="panel-head">
                 <span class="title">Riqueza</span>
                 <span class="hint">Neto · ${{ "{:,.0f}".format(state.metrics.net_worth) }}</span>
@@ -354,7 +360,7 @@
                     {% endfor %}
                 </div>
                 {% else %}
-                <p class="empty-note">Todavia dependes 100% del ingreso activo.</p>
+                <p class="empty-note">Todavía dependes 100% del ingreso activo.</p>
                 {% endif %}
 
                 <h4 class="section-title">Deudas ({{ state.debts | length }})</h4>
@@ -371,7 +377,7 @@
                 <span class="ratio-chip chip {% if state.metrics.debt_to_income > 0.42 %}danger{% elif state.metrics.debt_to_income > 0.35 %}warning{% else %}good{% endif %}">
                     Deuda/ingreso · {{ "{:.0f}".format(state.metrics.debt_to_income * 100) }}%
                 </span>
-                <p class="turn-help">Elige qué deuda amortizar desde «Tu iniciativa».</p>
+                <p class="turn-help">Elige qué deuda amortizar desde <a class="jump-strategy" href="#tab-jugar">«Tu iniciativa»</a>.</p>
                 {% else %}
                 <p class="empty-note">Sin deudas activas. Tu flujo no tiene acreedores.</p>
                 {% endif %}
@@ -381,7 +387,7 @@
     </div>
 
     {# ---------------- Zone D: Console ---------------- #}
-    <footer class="console surface">
+    <footer class="console surface tab-panel" id="tab-bitacora" aria-label="Bitácora">
         <div class="toast-row">
             {% for alert in state.alerts %}
             <article class="toast {{ alert.kind }}">
@@ -390,8 +396,8 @@
             </article>
             {% else %}
             <article class="toast good">
-                <strong>Sin alertas criticas</strong>
-                <span>Tu tablero esta estable.</span>
+                <strong>Sin alertas críticas</strong>
+                <span>Tu tablero está estable.</span>
             </article>
             {% endfor %}
         </div>
@@ -401,7 +407,7 @@
                 {% for item in state.history[:6] %}
                 <span class="item"><b>M{{ item.month }}</b> · {{ item.title }} · {{ item.action }}</span>
                 {% else %}
-                <span class="item">Primera decision pendiente.</span>
+                <span class="item">Primera decisión pendiente.</span>
                 {% endfor %}
             </div>
         </div>
@@ -412,5 +418,17 @@
         </form>
     </footer>
 
+    {# ---------------- Mobile: bottom tab bar ---------------- #}
+    <nav class="mobile-tabs" aria-label="Secciones de la partida">
+        <a href="#tab-jugar" data-tab="tab-jugar" aria-current="page"><svg class="tab-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 9-8 9-8-9z"/></svg><span>Jugar</span></a>
+        <a href="#tab-finanzas" data-tab="tab-finanzas"><svg class="tab-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15l4-4 3 3 5-6"/></svg><span>Finanzas</span>{% if state.schedule %}<i class="tab-dot warning" aria-label="Shocks programados"></i>{% endif %}</a>
+        <a href="#tab-patrimonio" data-tab="tab-patrimonio"><svg class="tab-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg><span>Patrimonio</span>{% if state.assets %}<b class="tab-count">{{ state.assets | length }}</b>{% endif %}</a>
+        <a href="#tab-bitacora" data-tab="tab-bitacora"><svg class="tab-icon" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 4h12v16H6z"/><path d="M9 8h6M9 12h6M9 16h4"/></svg><span>Bitácora</span>{% if state.alerts %}<i class="tab-dot danger" aria-label="{{ state.alerts | length }} alertas"></i>{% endif %}</a>
+    </nav>
+
 </section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='game.js', v=asset_version) }}" defer></script>
 {% endblock %}

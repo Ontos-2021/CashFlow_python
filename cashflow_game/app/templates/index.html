@@ -11,10 +11,11 @@
             <span class="chip muted">8 hitos · 4 desbloqueos</span>
             <span class="chip muted">Tú decides la estrategia</span>
         </div>
+        <a class="button primary hero-jump" href="#nueva-partida">Elegir profesión ↓</a>
     </div>
-    <div class="hero-panel card">
+    <div class="hero-panel card" id="nueva-partida">
         <h2>Nueva partida</h2>
-        <p>Elegir profesion define tu punto de partida, tus ventajas y tus tensiones financieras.</p>
+        <p>Elegir profesión define tu punto de partida, tus ventajas y tus tensiones financieras.</p>
         <form action="{{ url_for('new_game_route') }}" method="post" class="profession-form">
             <div class="profession-grid">
                 {% for profession in professions %}
@@ -28,7 +29,9 @@
                 </label>
                 {% endfor %}
             </div>
-            <button class="button primary" type="submit">Comenzar simulacion</button>
+            <div class="start-bar">
+                <button class="button primary" type="submit">Comenzar simulación</button>
+            </div>
         </form>
     </div>
 </section>

@@ -5,8 +5,10 @@ services:
     ports:
       - "8000:8000"
     environment:
-      SECRET_KEY: ${SECRET_KEY:-cambiar-esta-clave-en-produccion}
-      PORT: "8000"
+      # Obligatoria: la app no arranca con una clave vacía, de ejemplo o corta.
+      SECRET_KEY: ${SECRET_KEY:-}
+      # Local sin HTTPS: la cookie de sesión no puede ser Secure.
+      SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
     volumes:
       - cashflow_data:/app/cashflow_game/instance
 

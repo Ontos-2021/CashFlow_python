@@ -41,4 +41,22 @@ def create_app(config=None):
         _init_sqlite(db.engine)
         db.create_all()
 
+    asset_version = _asset_version(app.static_folder)
+
+    @app.context_processor
+    def inject_asset_version():
+        return {'asset_version': asset_version}
+
     return app
+
+
+def _asset_version(static_folder):
+    """Short content hash of the static assets, so phones never keep stale CSS/JS."""
+    import hashlib
+    digest = hashlib.sha256()
+    for name in ('style.css', 'game.js'):
+        path = os.path.join(static_folder, name)
+        if os.path.exists(path):
+            with open(path, 'rb') as handle:
+                digest.update(handle.read())
+    return digest.hexdigest()[:10]

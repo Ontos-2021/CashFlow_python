@@ -204,9 +204,37 @@ def init_routes(app):
         state["report"] = final_report(state)
         return render_template('report.html', state=state)
 
+    @app.route('/manifest.webmanifest')
+    def manifest():
+        icon = lambda name, size, purpose='any': {  # noqa: E731
+            'src': url_for('static', filename=f'icons/{name}'), 'sizes': size, 'type': 'image/png', 'purpose': purpose,
+        }
+        data = {
+            'name': 'Cashflow Simulator',
+            'short_name': 'Cashflow',
+            'description': 'Simulador de estrategia financiera: escapa de la carrera de la rata mes a mes.',
+            'lang': 'es',
+            'start_url': '/',
+            'scope': '/',
+            'display': 'standalone',
+            'orientation': 'portrait',
+            'background_color': '#07111f',
+            'theme_color': '#07111f',
+            'icons': [
+                icon('icon-192.png', '192x192'),
+                icon('icon-512.png', '512x512'),
+                icon('icon-maskable-512.png', '512x512', 'maskable'),
+            ],
+        }
+        response = app.response_class(json.dumps(data, ensure_ascii=False), mimetype='application/manifest+json')
+        response.headers['Cache-Control'] = 'public, max-age=3600'
+        return response
+
     @app.route('/healthz')
     def healthz():
-        return 'ok'
+        response = app.response_class('ok', mimetype='text/plain')
+        response.headers['Cache-Control'] = 'no-store'
+        return response
 
     @app.route('/reset', methods=['POST'])
     def reset():

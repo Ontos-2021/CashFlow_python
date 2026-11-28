@@ -2,7 +2,9 @@ FROM python:3.12-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1
+    PIP_NO_CACHE_DIR=1 \
+    SESSION_COOKIE_SECURE=true \
+    TRUST_PROXY=true
 
 WORKDIR /app
 
@@ -11,8 +13,13 @@ RUN pip install -r requirements.txt
 
 COPY . .
 
+# Run as an unprivileged user; the SQLite volume is mounted on instance/.
+RUN useradd --create-home --uid 10001 cashflow \
+    && mkdir -p /app/cashflow_game/instance \
+    && chown -R cashflow:cashflow /app/cashflow_game/instance
+
 WORKDIR /app/cashflow_game
-RUN mkdir -p instance
+USER cashflow
 
 EXPOSE 8000
 

@@ -18,6 +18,17 @@ No es una calculadora: es un tablero profesional gamificado donde cada decision 
 - `/game` Cockpit fullscreen: header con arco emocional, tira de KPIs, area de trabajo en tres columnas (Condicion / Escenario / Riqueza) y consola con alertas e historial.
 - `/report` Reporte final con perfil de inversor, barra de libertad, metricas clave, decisiones clave y postmortem compartible.
 
+## Mobile first
+
+Bajo 1100 px el cockpit se convierte en una app de celular:
+
+- HUD fijo arriba con profesión, mes, fase y cuatro números clave (caja, flujo, libertad, estrés).
+- Barra inferior con cuatro pestañas: **Jugar** (evento y decisiones), **Finanzas** (hitos, estado, flujo mensual, shocks), **Patrimonio** (activos, deudas, ventas) y **Bitácora** (alertas, historial y ritmo).
+- El evento aparece antes de la iniciativa opcional; cada decisión es una tarjeta táctil con botón de 44 px o más.
+- Sin JavaScript todo sigue funcionando: los paneles quedan apilados y las pestañas son anclas.
+- Instalable como app (manifest + íconos, `display: standalone`), respeta `safe-area` del iPhone y evita doble envío de formularios.
+- En escritorio (≥ 1100 px) se mantiene el cockpit de tres columnas.
+
 ## Modelo Financiero
 
 - 6 profesiones con perfil financiero distinto.
@@ -42,7 +53,7 @@ Un sistema de design compartido en `cashflow_game/app/static/style.css` rige las
 - Flask con sesiones firmadas y persistencia server-side en SQLite (estado por partida, sin auth).
 - Jinja2 para templates.
 - gunicorn como servidor de produccion (WSGI), Dockerfile listo para Coolify.
-- CSS puro, sin frameworks ni JavaScript.
+- CSS puro, sin frameworks. Un único `static/game.js` (≈3 KB) para pestañas móviles y anti doble envío; el juego funciona sin él.
 
 ## Estructura
 
@@ -164,3 +175,11 @@ Este proyecto esta licenciado bajo la Licencia MIT - consulta el archivo LICENSE
 - Jose Mercado: idea original, diseño del juego y desarrollo.
 - Inspiracion: el juego de mesa Cashflow de Robert Kiyosaki.
 - Comunidad Open Source: herramientas y recursos utilizados.
+
+
+## Producción (Coolify)
+
+- Build pack Dockerfile, puerto 8000, health check `GET /healthz`.
+- Variables: `SECRET_KEY` obligatoria (≥ 32 caracteres; el contenedor no arranca con una clave vacía, de ejemplo o corta). `SESSION_COOKIE_SECURE=true` y `TRUST_PROXY=true` vienen por defecto en la imagen.
+- Almacenamiento persistente montado en `/app/cashflow_game/instance` (SQLite con las partidas).
+- El contenedor corre como usuario sin privilegios (`uid 10001`).
